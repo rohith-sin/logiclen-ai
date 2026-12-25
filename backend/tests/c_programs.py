@@ -142,12 +142,12 @@ def harness(programs):
     parts = ["#include <stdio.h>", "#include <stdlib.h>"]
     for number, code in enumerate(programs):
         parts.append(f"static int program_{number}(int *a, int n) {{\n{code}\nreturn 0;\n}}")
-    cases = "\n".join(f"case {n}: return program_{n}(a, n);" for n in range(len(programs)))
+    cases = "\n".join(f"case {n}: status = program_{n}(a, n); break;" for n in range(len(programs)))
     parts.append(
         "int main(int argc, char **argv) {\n"
         "setvbuf(stdout, NULL, _IONBF, 0);\n"
         "int n = argc - 2;\nint *a = malloc(n * sizeof(int));\n"
         "for (int i = 0; i < n; i++) a[i] = (int)strtol(argv[i + 2], NULL, 10);\n"
-        f"switch (atoi(argv[1])) {{\n{cases}\n}}\nreturn 99;\n}}"
+        f"int status = 99;\nswitch (atoi(argv[1])) {{\n{cases}\n}}\nfree(a);\nreturn status;\n}}"
     )
     return "\n".join(parts) + "\n"
