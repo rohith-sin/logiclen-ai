@@ -52,7 +52,7 @@ SEARCH_PATTERNS: list[tuple[str, Callable[[dict], list[int]]]] = [
         "also prints -1 after it has found the target",
         lambda v: [_places(v)[0], -1] if _found(v) else [-1],
     ),
-    ("prints nothing when the target is not in the array", lambda v: _places(v)[:1]),
+    ("prints no number when the target is not in the array", lambda v: _places(v)[:1]),
     (
         "prints -1 for every element that does not match",
         lambda v: [-1] * _places(v)[0] + [_places(v)[0]] if _found(v) else [-1] * len(v["a"]),
@@ -103,7 +103,7 @@ class _WithPatterns(Explainer):
         return None
 
     def prints(self) -> str:
-        return ", ".join(map(str, self.other.result.printed_values)) or "nothing"
+        return ", ".join(map(str, self.other.result.printed_values)) or "no number"
 
     def deciding_step(self) -> Step | None:
         """The step behind the printed value: where the answer was last set, or printed."""
@@ -124,7 +124,7 @@ class _WithPatterns(Explainer):
     def by_pattern(self) -> Parts | None:
         if not (text := self.pattern()):
             return None
-        right = ", ".join(map(str, self.baseline.result.printed_values)) or "nothing"
+        right = ", ".join(map(str, self.baseline.result.printed_values)) or "no number"
         return (
             f"{self.Them} {text}.",
             f"{self.on}, it prints {self.prints()}. {SUBJECT[self.us]} prints {right}.",
@@ -214,7 +214,7 @@ class _Find(_WithPatterns):
         return (
             f"{self.Them} prints {self.prints()} when the target is not in the array.",
             f"{self.on}, it prints {self.prints()}. {SUBJECT[self.us]} prints "
-            f"{', '.join(map(str, self.baseline.result.printed_values)) or 'nothing'}.",
+            f"{', '.join(map(str, self.baseline.result.printed_values)) or 'no number'}.",
             printed[-1],
         )
 
@@ -423,7 +423,7 @@ class _TwoBest(_WithPatterns):
         return (
             f"{self.Them} does not handle an array without a second value.",
             f"{self.on}, it prints {self.prints()} instead of "
-            f"{', '.join(map(str, self.baseline.result.printed_values)) or 'nothing'}.",
+            f"{', '.join(map(str, self.baseline.result.printed_values)) or 'no number'}.",
             printed[-1] if printed else None,
         )
 

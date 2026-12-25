@@ -223,6 +223,26 @@ def test_no_second_value_is_minus_one():
     assert execute(CODE["second-largest"], p.bind({"a": [-1, 4]})).printed_values == [-1]
 
 
+@pytest.mark.parametrize("name", ["linear-search", "second-largest", "binary-search"])
+def test_a_number_written_as_text_is_an_answer(name):
+    """printf("-1") is ordinary C, so it must not be reported as a mistake."""
+    old = {"second-largest": 'printf("%d", -1)'}.get(name, 'printf("%d", pos)')
+    new = {"second-largest": 'printf("-1\\n")'}.get(
+        name, 'if (pos == -1) printf("-1\\n"); else printf("%d", pos)'
+    )
+    code = CODE[name].replace(old, new)
+    assert code != CODE[name]
+    assert compare(problem(name), logic(name), code).verdict == "correct"
+
+
+def test_text_around_a_number_is_not_an_answer():
+    p = problem("linear-search")
+    values = p.bind({"a": [5], "target": 1})
+    for text in ("Not found", "Not found in 10 elements", "1 2", "99999999999", "-"):
+        assert execute(f'printf("{text}");', values).printed_values == [], text
+    assert execute('printf(" -1 \\n"); printf("100%%");', values).printed_values == [-1]
+
+
 def test_stopping_early_is_a_right_way_to_sort():
     source = write_c({**REFERENCES["bubble-sort"], "early_stop": "stop"}, "sort")
     p = problem("bubble-sort")

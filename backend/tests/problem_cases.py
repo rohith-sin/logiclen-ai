@@ -119,7 +119,7 @@ WRONG_CODE: dict[str, list[tuple[str, str]]] = {
         (FIND.replace("a[i] == target", "a[i] = target"), "changes a"),
         ('for (int i = 0; i < n; i++)\n    if (a[i] == target)\n        printf("%d ", i);\n    else\n        printf("%d ", -1);', "prints -1 for every element that does not match"),
         ('for (int i = 0; i < n; i++)\n    if (a[i] == target) {\n        printf("%d ", i);\n        break;\n    }\nprintf("%d", -1);', "also prints -1 after it has found the target"),
-        ('for (int i = 0; i < n; i++)\n    if (a[i] == target) {\n        printf("%d", i);\n        return 0;\n    }', "prints nothing when the target is not in the array"),
+        ('for (int i = 0; i < n; i++)\n    if (a[i] == target) {\n        printf("%d", i);\n        return 0;\n    }', "prints no number when the target is not in the array"),
         ('for (int i = 0; i < n; i++) {\n    if (a[i] == target) { printf("%d", i); return 0; }\n    else { printf("%d", -1); return 0; }\n}', "looking at only the first element"),
     ],
     "second-largest": [

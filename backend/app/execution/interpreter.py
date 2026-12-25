@@ -8,6 +8,7 @@ from .expressions import (
     FORMAT,
     INT_MAX,
     INT_MIN,
+    WHOLE_NUMBER,
     parse_int,
     parse_string,
     text_of,
@@ -309,6 +310,9 @@ class Interpreter:
             )
         self.output += text
         self.printed += numbers[:used]
+        # printf("-1") prints a number too. Digits inside a sentence are not taken for an answer.
+        if not used and WHOLE_NUMBER.fullmatch(text) and INT_MIN <= int(text) <= INT_MAX:
+            self.printed.append(int(text))
         self.record(node, "output", text_of(node), output=text)
 
     # Expressions

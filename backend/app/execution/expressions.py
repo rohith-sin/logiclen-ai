@@ -23,6 +23,7 @@ _UNARY_LEVEL = 7
 _INTEGER = re.compile(r"0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*")
 _ESCAPES = {"n": "\n", "t": "\t", "\\": "\\", '"': '"', "'": "'", "r": "\r"}
 FORMAT = re.compile(r"%(?:(%)|(-?0?[1-9]?[0-9]?)[di])")
+WHOLE_NUMBER = re.compile(r"\s*-?[0-9]{1,10}\s*")
 
 
 def parse_int(text: str) -> int | None:
