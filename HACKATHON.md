@@ -1,0 +1,244 @@
+# Hackathon Tracker: LogicLen AI
+
+Sarvam AI Year-End Hackathon, 25–29 December 2026 (IST).
+Rules checked on 25 December 2026 against the [official page](https://www.sarvam.ai/year-end-hackathon#points) and [FAQ](https://www.sarvam.ai/year-end-hackathon/faq).
+
+**Priority:** the working product comes first. Judges' review is 90% of the final score; the leaderboard is 10%.
+
+**Integrity rules**
+
+- Tick an item only when it is true and there is evidence for it.
+- Never backdate or manufacture commits.
+- Every Sarvam integration must power a real feature.
+- No post is published without Rohith's approval.
+- "Estimated" means our own count. "Approved" means it shows on the official leaderboard.
+
+## Key dates (IST)
+
+| When | What |
+| --- | --- |
+| 25 Dec, 12 AM | Hackathon and update form open |
+| Daily, 12 AM | Daily post count resets |
+| Daily, 12 AM – 8 AM | No update reviews. Otherwise a review takes about 3 hours |
+| **30 Dec, 12 AM** | **Everything closes. This is the midnight that ends 29 December** |
+| After 30 Dec | Winners announced on Discord and by email |
+
+The final submission is separate from the update form. Its details will be shared on Discord before the close.
+
+## Progress stage
+
+Only the latest stage counts.
+
+| Stage | Points | Official requirement | Reached |
+| --- | --- | --- | --- |
+| Started | 10 | Public repo exists and the code calls at least one Sarvam API | [ ] |
+| Building | 30 | Core feature works: the live link does its main job, or a demo clip shows it | [ ] |
+| Shipped | 50 | Final submission is in: README with setup steps, plus a working link or demo video | [ ] |
+
+## Daily development checklist
+
+### Every day
+
+- [ ] Finish and test one meaningful piece of the product
+- [ ] Check author and committer, then commit and push before midnight
+- [ ] Update the trackers in this file
+- [ ] Note any Sarvam issue under Product feedback
+- [ ] Draft posts for real milestones and get them approved
+- [ ] Send a leaderboard update if something changed (before about 9 PM for a same-day review)
+
+### Day 1: Friday 25 December (Started)
+
+- [x] Set up the local repository, Git identity and tracker
+- [ ] Settle the product idea, target user and track
+- [ ] Create a Sarvam API key and store it only in `.env`
+- [ ] Get the first real Sarvam API call working in the app
+- [ ] Create the public GitHub repository and push
+- [ ] Send the first leaderboard update (earliest update wins ties)
+- [ ] Read the rules in Discord `#rules`, including any on AI tools and existing code
+
+### Day 2: Saturday 26 December (Building)
+
+- [ ] Core feature works from start to finish
+- [ ] First public deployment
+- [ ] Record a short clip of the core feature
+
+### Day 3: Sunday 27 December (depth)
+
+- [ ] Add the Sarvam integrations the product needs
+- [ ] Start end-to-end language testing
+
+### Day 4: Monday 28 December (polish)
+
+- [ ] Finish the language matrix
+- [ ] Error, loading and empty states; mobile layout
+- [ ] README complete and tested from a fresh clone
+- [ ] Submit Sarvam product feedback
+
+### Day 5: Tuesday 29 December (ship)
+
+- [ ] Fixes only, no new features after midday
+- [ ] Record and publish the demo video
+- [ ] Final submission sent well before midnight
+- [ ] Final leaderboard update sent by about 8 PM
+
+## GitHub commit tracker
+
+5 points per day with a commit, plus 15 for all five days.
+
+| Date (IST) | Committed and pushed | Main commit | Hash | Estimated points |
+| --- | --- | --- | --- | --- |
+| 25 Dec | [ ] | | | 0 |
+| 26 Dec | [ ] | | | 0 |
+| 27 Dec | [ ] | | | 0 |
+| 28 Dec | [ ] | | | 0 |
+| 29 Dec | [ ] | | | 0 |
+| All five days | [ ] | | | 0 |
+
+Check before every push:
+
+```bash
+git log --format='%h | %an <%ae> | %cn <%ce> | %s' -10
+```
+
+## Sarvam product integration tracker
+
+10 points each for the first three products that a feature really uses, then 5 each. These are the 11 products the hackathon counts.
+Status: Not planned, Planned, Working, Verified (tested and visible in the public repo).
+
+| Product | What it does | Purpose in our app | Code location | Status |
+| --- | --- | --- | --- | --- |
+| Sarvam 105B | Chat, reasoning, tool calling | To decide | | Not planned |
+| Token Factory | Open-weight LLMs on one API | To decide | | Not planned |
+| Sarvam Prism | Yes/no, choice and score decisions with probabilities | To decide | | Not planned |
+| Saaras | Speech to text and speech translation | To decide | | Not planned |
+| Bulbul | Text to speech | To decide | | Not planned |
+| Dictate | Speech to clean text | To decide | | Not planned |
+| Mayura / Sarvam Translate | Translate, transliterate, detect language | To decide | | Not planned |
+| Document AI | Parse, extract and translate documents | To decide | | Not planned |
+| Voice Agents | Build and deploy voice agents | To decide | | Not planned |
+| Content Studio | Dubbing and voice cloning | To decide | | Not planned |
+| Cowork | AI agents for work | To decide | | Not planned |
+
+## Language testing matrix
+
+2 points per Indian language that works in the app, up to 10 languages. English is not counted here.
+These ten are supported by Sarvam speech to text, text to speech and translation. The columns may change once the product is defined.
+Record Pass, Fail or N/A. A language counts only when its whole user journey passes.
+
+| Language | Code | Text input | Voice input | Response | Voice output | End to end | Tested on |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Hindi | `hi-IN` | | | | | [ ] | |
+| Bengali | `bn-IN` | | | | | [ ] | |
+| Tamil | `ta-IN` | | | | | [ ] | |
+| Telugu | `te-IN` | | | | | [ ] | |
+| Kannada | `kn-IN` | | | | | [ ] | |
+| Malayalam | `ml-IN` | | | | | [ ] | |
+| Marathi | `mr-IN` | | | | | [ ] | |
+| Gujarati | `gu-IN` | | | | | [ ] | |
+| Punjabi | `pa-IN` | | | | | [ ] | |
+| Odia | `od-IN` / `or-IN` | | | | | [ ] | |
+
+**Odia codes:** use `od-IN` for speech to text (REST, Batch), text to speech, voice cloning, translation, transliteration and document digitization. Use `or-IN` for realtime speech to text, Dictate, dubbing and document translation. The wrong code is rejected.
+
+## Leaderboard points calculator
+
+| Category | How it is counted | Most available | Estimated now | Approved |
+| --- | --- | --- | --- | --- |
+| Progress | Latest stage only | 50 | 0 | 0 |
+| Sarvam products | 3 × 10, then 5 each (11 products) | 70 | 0 | 0 |
+| Build streak | 5 × 5 days + 15 | 40 | 0 | 0 |
+| Project score | Five criteria, 0–10 each | 50 | Set by reviewers | 0 |
+| Indian languages | 2 × up to 10 | 20 | 0 | 0 |
+| Live link | Once | 10 | 0 | 0 |
+| Demo video | Once | 10 | 0 | 0 |
+| README | Clear setup steps | 5 | 0 | 0 |
+| Social posts | 4 × 5 a day × 5 days | 100 | 0 | 0 |
+| Product feedback | Once | 10 | 0 | 0 |
+| **Total** | | **365** | **0** | **0** |
+
+365 is arithmetic, not a target: it assumes all 11 products and 25 posts. The official page says there is no maximum.
+
+### Project score self-review
+
+| Criterion | Official question | Our honest score | Evidence or gap |
+| --- | --- | --- | --- |
+| Does it work? | Someone can use the main feature from start to finish | –/10 | |
+| Sarvam depth | Sarvam is at the heart of the project, not one small call | –/10 | |
+| Usefulness | Solves a real problem for a New Year resolution or the track | –/10 | |
+| Originality | A fresh idea, or a new take on a known one | –/10 | |
+| Polish | Easy to use, with a clear README and demo | –/10 | |
+
+### Leaderboard update log
+
+| Sent (IST) | What changed | Estimated points | Approved points | Status |
+| --- | --- | --- | --- | --- |
+| | | | | |
+
+## Social media post tracker
+
+4 points per approved post, up to 5 a day. Every post must:
+
+- describe real progress on this build
+- tag **@SarvamAI** and **@SarvamForDevs**
+- include **#SarvamYearEndHackathon**
+- be approved by Rohith before publishing
+- be added through the "Add a social post" form, one link at a time
+
+Accepted platforms: X, LinkedIn, Instagram, Threads, YouTube, Facebook, Bluesky, Reddit, Medium, DEV, Hashnode.
+
+| Date | Platform | Milestone | Rohith approved | Link | Sent to form | Points approved |
+| --- | --- | --- | --- | --- | --- | --- |
+| | | | [ ] | | [ ] | |
+
+## Product feedback notes
+
+10 points, once, through the [feedback form](https://tally.so/r/EqK2bo) using the registered email.
+
+| Date | Product | What happened | Steps or request ID | Impact | Suggestion | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| 25 Dec | Several APIs | Odia is `od-IN` on some APIs and `or-IN` on others, and the other code is rejected | [Supported languages](https://docs.sarvam.ai/api/getting-started/supported-languages) | An app that chains APIs needs a code mapping for Odia | Accept both codes on every API | Read in docs, not yet reproduced |
+
+## Deployment checklist
+
+- [ ] Hosting chosen and app deployed
+- [ ] API key stored as a server-side environment variable, never sent to the browser
+- [ ] Rate limits and input size limits protect the Sarvam credits
+- [ ] Link opens in a private window with no login to our accounts
+- [ ] Main feature works on the live link, on desktop and on a phone
+- [ ] Microphone permission works over HTTPS (if voice input is used)
+- [ ] API failures show a helpful message
+- [ ] Live link added to the README
+
+## Security checklist
+
+- [ ] `.env` is ignored and has never been committed
+- [ ] `.env.example` lists variable names only
+- [ ] Repository history scanned for secrets before it goes public
+- [ ] No keys in screenshots, the demo video or posts
+
+## Final submission checklist
+
+- [ ] Final submission instructions read on Discord
+- [ ] One main track chosen: _to decide_
+- [ ] Team form completed, if entering as a team (all members must have registered on Luma)
+- [ ] Discord `#rules` followed, including any AI disclosure rule
+- [ ] Public repository up to date with all five days of commits
+- [ ] README: problem, features, Sarvam products used, setup steps, live link, demo
+- [ ] Setup steps tested from a fresh clone
+- [ ] Live link working
+- [ ] Demo video public and showing the product working
+- [ ] Final submission sent before **12 AM IST on 30 December**
+- [ ] Confirmation saved
+
+## Phase report template
+
+```text
+Phase:
+Features completed:
+Tests passed:
+Recommended Git commit:
+Estimated points (not yet approved):
+Officially approved points:
+Remaining scoring opportunities:
+Suggested social media update (needs approval):
+```
