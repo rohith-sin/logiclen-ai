@@ -128,6 +128,10 @@ WRONG_CODE: dict[str, list[tuple[str, str]]] = {
         (SECOND.replace(" && a[i] != max", ""), "counts a repeated largest value"),
         (SECOND.replace("i < n;", "i < n - 1;"), "stops before the final element"),
         (SECOND.replace("i < n;", "i <= n;"), "past the end"),
+        (
+            SECOND.replace("second = INT_MIN", "second = 0").replace("second == INT_MIN", "second == 0"),
+            "can also be in the array",
+        ),
         (SECOND.replace("second = INT_MIN", "second = 0"), "starts with a value that is not always replaced"),
         (SECOND.replace('if (second == INT_MIN) printf("%d", -1); else ', ""), "without a second value"),
         (SECOND.replace('printf("%d", second)', 'printf("%d", max)'), "largest element instead of the second"),
@@ -173,6 +177,7 @@ WRONG_THINKING: dict[str, list[tuple[dict, str, list[str]]]] = {
         ({"update": "max = a[i], second = max"}, "loses the old largest value", ["update"]),
         ({"second_comparison": "a[i] > second"}, "repeated largest value", ["second_comparison"]),
         ({"initialisation": "max = 0", "second_start": "second = 0"}, "", ["initialisation", "second_start"]),
+        ({"second_start": "second = 0"}, "can also be in the array", ["second_start"]),
         ({"second_start": "second = a[0]"}, "", ["second_start"]),
     ],
     "binary-search": [

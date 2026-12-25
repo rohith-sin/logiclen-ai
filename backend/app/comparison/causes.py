@@ -433,6 +433,16 @@ class _TwoBest(_WithPatterns):
         printed = self.other.result.printed_values
         starts = next((s for s in steps if any(c.name == second for c in s.changes)), None)
         setters = [s for s in steps if any(c.name == second for c in s.changes)]
+        if starts and not starts.loops and steps:
+            # It found the second value, then took it for "nothing was found".
+            value, held = self.other.answer_at(starts), self.other.answer_at(steps[-1])
+            if value == held and [held] == self.baseline.result.printed_values != printed:
+                return (
+                    f"{self.Them} starts {second} at a value that can also be in the array.",
+                    f"{self.on}, {second} is {held} at the end. That is also the value it starts "
+                    f"with, so it prints {self.prints()}, as if no second value was found.",
+                    starts,
+                )
         if starts and len(setters) == 1 and not starts.loops:
             value = self.other.answer_at(starts)
             if value not in self.array and printed == [value]:
