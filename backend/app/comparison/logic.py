@@ -4,6 +4,7 @@ import re
 
 _ASSIGNS = re.compile(r"[A-Za-z_]\w*\s*=(?!=)")
 _OUTPUT = re.compile(r"(?:print|return)\b\s*(.+)")
+_IN_BRACKETS = re.compile(r"\(([^()]*)\)")
 
 
 class LogicError(Exception):
@@ -43,6 +44,7 @@ def write_c(steps: dict[str, str]) -> str:
             raise LogicError(name)
     if not (output := _OUTPUT.fullmatch(clean["output"])):
         raise LogicError("output")
+    printed = _IN_BRACKETS.sub(r"\1", output[1]) if _IN_BRACKETS.fullmatch(output[1]) else output[1]
     variable = _loop_variable(clean["loop_start"])
     update = "--" if counts_down(clean) else "++"
     return (
@@ -51,7 +53,7 @@ def write_c(steps: dict[str, str]) -> str:
         f"    if ({clean['comparison']})\n"
         f"        {clean['update']};\n"
         "}\n"
-        f'printf("%d", {output[1]});'
+        f'printf("%d", {printed});'
     )
 
 

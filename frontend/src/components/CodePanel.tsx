@@ -14,14 +14,16 @@ interface Props {
   running: boolean;
   locked: boolean;
   error: string | null;
-  example: number[];
+  /** The test input when the panel opens. */
+  input: number[];
   onCode: (code: string) => void;
+  onInput: (input: number[]) => void;
   onRun: (input: number[]) => void;
 }
 
 export function CodePanel(props: Props) {
   const { code, problems, focus, result, running, locked, error } = props;
-  const [text, setText] = useState(props.example.join(", "));
+  const [text, setText] = useState(props.input.join(", "));
   const input = parseInput(text);
   const wrong = typeof input === "string" ? input : null;
   const failure = result?.runtime_error;
@@ -95,7 +97,11 @@ export function CodePanel(props: Props) {
             value={text}
             aria-invalid={Boolean(wrong)}
             aria-describedby={wrong ? "input-error" : undefined}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => {
+              setText(event.target.value);
+              const next = parseInput(event.target.value);
+              if (typeof next !== "string") props.onInput(next);
+            }}
           />
         </label>
         <button

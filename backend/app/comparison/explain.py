@@ -59,7 +59,7 @@ def _values(condition: Condition) -> str:
     return f"{condition.expression} is {verdict}"
 
 
-def _loop_checks(trace: Trace) -> list[Step]:
+def loop_checks(trace: Trace) -> list[Step]:
     """The checks that decide whether a loop runs again: the first step of each round."""
     seen: set[tuple[int, int]] = set()
     checks = []
@@ -152,7 +152,7 @@ class _Explainer:
     def _error(self):
         result = self.other.result
         error, steps = result.runtime_error, result.steps
-        checks = _loop_checks(self.other)
+        checks = loop_checks(self.other)
         last_check = checks[-1] if checks else None
         if result.status == "limit_exceeded":
             if last_check and steps[-1].loops and last_check.condition.result:
@@ -218,7 +218,7 @@ class _Explainer:
 
     def _skipped(self):
         k, steps = self.split.element, self.other.result.steps
-        checks = _loop_checks(self.other)
+        checks = loop_checks(self.other)
         stop = next((s for s in reversed(checks) if not s.condition.result), None)
         left_early = next((s for s in steps if s.operation in ("break", "return") and s.loops), None)
         if not checks:
@@ -357,7 +357,7 @@ class _Explainer:
 
         def checks(trace: Trace, last: Step) -> list[Step]:
             rounds = _round(trace, last)
-            header = {s.step for s in _loop_checks(trace)}
+            header = {s.step for s in loop_checks(trace)}
             return [s for s in rounds if s.condition and s.step not in header]
 
         def change(trace: Trace, last: Step) -> Step | None:

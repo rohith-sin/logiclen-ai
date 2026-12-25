@@ -81,6 +81,11 @@ def find_divergence(baseline: Trace, other: Trace, size: int) -> Divergence:
         )
 
     us, them = _NAMES[baseline.version], _NAMES[other.version]
+    last_left, last_right = baseline.result.steps[-1], other.result.steps[-1]
+    # An error is the difference that matters, whatever the answers were before it.
+    if error := other.result.runtime_error:
+        kind = "never_ends" if other.result.status == "limit_exceeded" else "runtime_error"
+        return at(kind, None, last_left, last_right, f"{them} stops with an error: {error.message}")
     left, right = baseline.handled(), other.handled()
     # Matching by element only makes sense if both go through the array in order.
     if all(list(side) == sorted(side) for side in (left, right)):
@@ -89,8 +94,6 @@ def find_divergence(baseline: Trace, other: Trace, size: int) -> Divergence:
                 continue
             name = f"{baseline.array}[{k}]"
             if k not in right:
-                if other.result.runtime_error:
-                    break  # it stopped before reaching this element
                 return at(
                     "not_checked", k, left[k], other.skipped_at(k), f"{them} does not read {name} on this input."
                 )
@@ -104,10 +107,6 @@ def find_divergence(baseline: Trace, other: Trace, size: int) -> Divergence:
                     f"after {name}, the answer is {before} in {us} but {after} in {them}.",
                 )
 
-    last_left, last_right = baseline.result.steps[-1], other.result.steps[-1]
-    if error := other.result.runtime_error:
-        kind = "never_ends" if other.result.status == "limit_exceeded" else "runtime_error"
-        return at(kind, None, last_left, last_right, f"{them} stops with an error: {error.message}")
     if error := baseline.result.runtime_error:
         return at(
             "output", None, last_left, last_right,

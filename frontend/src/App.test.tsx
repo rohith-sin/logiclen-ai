@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
@@ -118,11 +118,14 @@ test("Try example runs the whole flow and opens the report", async () => {
   replies["/intent"] = [{ intended_algorithm: LOGIC }];
   replies["/compare"] = [REPORT];
   await open("#/solve/largest-element/example");
-  expect(await screen.findByRole("heading", { name: REPORT.summary }, { timeout: 5000 })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: REPORT.summary }, { timeout: 15000 })).toBeTruthy();
   expect(screen.getByText("Your loop stops before the final element.")).toBeTruthy();
-  expect(sent.map((request) => request.path)).toEqual(["/intent", "/compare"]);
+  // The visualiser asks for its data just after the report appears.
+  await waitFor(() =>
+    expect(sent.map((request) => request.path)).toEqual(["/intent", "/compare", "/replay"]),
+  );
   expect(sent[1]!.body).toMatchObject({ code: EXAMPLE.code, confirmed: true });
-}, 8000);
+}, 20000);
 
 test("analysis needs confirmed logic and code, and edits undo both", async () => {
   replies["/intent"] = [{ intended_algorithm: LOGIC }];

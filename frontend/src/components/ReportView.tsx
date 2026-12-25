@@ -1,12 +1,14 @@
-import { ArrowLeft, Check, CircleCheck, Code2, Lightbulb, Wrench, X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { ArrowLeft, Check, CircleCheck, Code2, Lightbulb, Play, Wrench, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { STEPS, VERSIONS } from "../content";
 import { findSpan } from "../highlight";
-import type { Finding, Logic, Report, StepName, Tally, Verdict, Version } from "../types";
+import type { Finding, Logic, Replay, Report, StepName, Tally, Verdict, Version } from "../types";
 import type { Focus } from "./CodeEditor";
 import { Threads } from "./Threads";
+import { Visualiser } from "./Visualiser";
 
 const ORDER: Version[] = ["expected", "intended", "code"];
+const DEMO_DELAY = 6000; // time to read the diagnosis first
 const DIAGNOSIS: Partial<Record<Verdict, string>> = {
   correct: "No mistake found",
   conceptual: "The mistake is in your thinking",
@@ -19,6 +21,10 @@ interface Props {
   report: Report;
   logic: Logic;
   code: string;
+  testInput: number[];
+  /** Plays the visualiser on its own, for the example. */
+  demo: boolean;
+  onReplay: (input: number[]) => Promise<Replay>;
   onBack: () => void;
   onFixLogic: () => void;
   onFixCode: (focus: Focus | null) => void;
@@ -29,9 +35,26 @@ const list = (values: number[]) => `[${values.join(", ")}]`;
 const focusOf = ({ explanation: { line, expression } }: Finding): Focus | null =>
   line ? { line, expression } : null;
 
-export function ReportView({ report, logic, code, onBack, onFixLogic, onFixCode }: Props) {
+export function ReportView(props: Props) {
+  const { report, logic, code, demo, onBack, onFixLogic, onFixCode } = props;
+  const [watch, setWatch] = useState(0);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
+  // The example plays itself, unless the visitor has started to look around.
+  useEffect(() => {
+    if (!demo || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const events = ["pointerdown", "wheel", "keydown", "touchstart"];
+    const timer = setTimeout(() => {
+      stop();
+      setWatch((count) => count + 1);
+    }, DEMO_DELAY);
+    const stop = () => {
+      clearTimeout(timer);
+      events.forEach((name) => window.removeEventListener(name, stop));
+    };
+    events.forEach((name) => window.addEventListener(name, stop, { passive: true }));
+    return stop;
+  }, [demo]);
   const { findings, runs, verdict } = report;
   const first = findings[0];
   const inThinking = first?.kind === "conceptual";
@@ -65,6 +88,9 @@ export function ReportView({ report, logic, code, onBack, onFixLogic, onFixCode 
                   retry
                 </button>
               )}
+              <button className="btn" onClick={() => setWatch((count) => count + 1)}>
+                <Play size={16} aria-hidden /> Watch all three run
+              </button>
               <button className="btn" onClick={onBack}>
                 <ArrowLeft size={16} aria-hidden /> Back to code
               </button>
@@ -126,7 +152,12 @@ export function ReportView({ report, logic, code, onBack, onFixLogic, onFixCode 
             </div>
           </section>
         )}
-        {runs && <Playback runs={runs} />}
+        <Visualiser
+          testInput={props.testInput}
+          findings={findings}
+          load={props.onReplay}
+          watch={watch}
+        />
       </div>
     </main>
   );
@@ -322,39 +353,5 @@ function CodeEvidence({
         Go to line {focus.line}
       </button>
     </figure>
-  );
-}
-
-/** The place for step-by-step playback. The runs are recorded, the player is not built yet. */
-function Playback({ runs }: { runs: NonNullable<Report["runs"]> }) {
-  return (
-    <section
-      aria-labelledby="playback-title"
-      className="rounded-lg border border-dashed border-edge p-5 sm:p-6"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-        <h2 id="playback-title" className="text-xl font-semibold">
-          Watch all three run
-        </h2>
-        <p className="text-warning">Not ready yet</p>
-      </div>
-      <p className="mt-1 max-w-[70ch] text-soft">
-        Every step for <code className="font-mono">{list(runs.input.a)}</code> is already recorded.
-        Side-by-side playback will appear here.
-      </p>
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        {ORDER.map((version) => (
-          <p
-            key={version}
-            className={`flex justify-between gap-3 border-t-2 pt-3 sm:min-h-24 ${VERSIONS[version].rule}`}
-          >
-            <span className={VERSIONS[version].text}>{VERSIONS[version].name}</span>
-            <span className="text-soft tabular-nums">
-              {Math.max(0, runs[version].result.steps.length - 1)} steps
-            </span>
-          </p>
-        ))}
-      </div>
-    </section>
   );
 }

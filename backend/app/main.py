@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from sarvamai import SarvamAI
 
 from .audio import MAX_BYTES, demuxer_for, prepare_audio
-from .comparison import ComparisonReport, compare
+from .comparison import ComparisonReport, NotReady, Replay, compare, replay
 from .config import get_settings
 from .errors import ServiceError
 from .execution import ExecutionResult, execute
@@ -20,12 +20,13 @@ from .schemas import (
     ExecuteRequest,
     IntentRequest,
     IntentResponse,
+    ReplayRequest,
     SpeechLanguage,
     TranscriptResponse,
 )
 from .transcription import Transcriber
 
-app = FastAPI(title="LogicLens AI", version="0.5.0")
+app = FastAPI(title="LogicLens AI", version="0.6.0")
 app.add_middleware(GZipMiddleware, minimum_size=2000)  # traces are long and repetitive
 if origins := [o.strip() for o in get_settings().allowed_origins.split(",") if o.strip()]:
     app.add_middleware(
@@ -178,3 +179,17 @@ def compare_logic(body: CompareRequest) -> ComparisonReport:
     if body.input is not None:
         bind_input(problem, body.input)
     return compare(problem, body.intended_algorithm, body.code, body.input)
+
+
+@app.post("/api/v1/replay", dependencies=[Depends(limit_runs)])
+def replay_input(body: ReplayRequest) -> Replay:
+    """Run all three versions on one input, lined up for the visualiser.
+
+    Like the comparison, this reveals nothing until the logic is clear and the code runs.
+    """
+    problem = find_problem(body.problem_id)
+    bind_input(problem, body.input)
+    try:
+        return replay(problem, body.intended_algorithm, body.code, body.input)
+    except NotReady as error:
+        raise ServiceError(409, error.report.summary, "not_ready") from error

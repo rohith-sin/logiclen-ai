@@ -21,7 +21,7 @@ Built by [Rohith Singothu](https://github.com/rohith-sin) for the Sarvam AI Year
 | Running and tracing the student's C code | Working for a small subset of C |
 | Three-way comparison and counterexamples | Working for largest element |
 | Coding workspace with voice, editor and report | Working for largest element |
-| Animated side-by-side execution | Planned |
+| Animated side-by-side execution | Working for largest element |
 | Spoken feedback in the student's language | Planned |
 
 The first supported problem is *Largest Element in an Array*.
@@ -106,6 +106,18 @@ The report says how many inputs each version passed. It does not claim that a so
 
 No language model takes part in the verdict or the explanations, and the same request always gives the same report. If the logic is unclear, the student is asked first and nothing about the answer is revealed.
 
+## Watching all three run
+
+The report plays the three runs side by side: the expected logic, the student's thinking and their code. Each panel shows the array, the loop index, the answer so far, the last condition with its numbers, the current line and the output.
+
+- Everything on screen comes from the recorded traces. Nothing is animated from a script.
+- The runs are lined up by what they do, not by step number. When all three read the array from left to right they are matched by element, otherwise by loop round. A version with nothing to do waits, and one that has finished stays visible.
+- Playback pauses where a version first goes wrong, marks the condition behind it and says why. Coral marks a mistake in the code and amber a mistake in the thinking, always with a text label.
+- A version that takes another route to the same answer is not marked as a mistake.
+- The runs can be replayed on the student's test input, on the simplest failing input, or on any input they type.
+
+Keys, while the player has focus: Space plays or pauses, the left and right arrows move one step, Home restarts, D jumps to the difference and F opens full screen. The system setting for reduced motion is respected.
+
 ## Setup
 
 You need Python 3.10 or later and a [Sarvam API key](https://docs.sarvam.ai/api/getting-started/quickstart).
@@ -166,6 +178,7 @@ Days start at midnight, India time. A model call that is repeated because its an
 | `POST` | `/api/v1/intent` | Convert a confirmed explanation into the intended algorithm |
 | `POST` | `/api/v1/execute` | Run C code and return its trace |
 | `POST` | `/api/v1/compare` | Compare confirmed logic and code with the verified solution |
+| `POST` | `/api/v1/replay` | Run all three on one input and return their traces on a shared timeline |
 | `GET` | `/api/v1/problems` | List the supported problems |
 | `GET` | `/health` | Health check |
 
@@ -217,6 +230,8 @@ Compare confirmed logic with code. Send the `intended_algorithm` from `/api/v1/i
 ```
 
 `input` is optional. The report includes `verdict`, `findings` and `runs`, which holds all three traces on one input.
+
+`/api/v1/replay` takes the same body, but `input` is required. It returns `runs` (the three traces), `frames` (for each moment, the step every version is at) and `splits` (where a version goes wrong on this input, and why). It answers 409 if the logic is unclear or the code cannot run.
 
 Failed requests have a readable `detail` and a stable `code`, such as `no_speech`, `unclear_speech`, `too_long` or `unsupported_format`. Limited requests return 429 or 503 with a `Retry-After` header.
 

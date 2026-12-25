@@ -84,6 +84,50 @@ class Runs(BaseModel):
     code: VersionRun
 
 
+Event = Literal[
+    "start", "check", "compare", "update", "advance", "output", "other", "error"
+]
+
+
+class Frame(BaseModel):
+    """One moment of the shared timeline."""
+
+    event: Event
+    element: int | None = Field(description="The array index being handled, if there is one.")
+    round: int | None = Field(
+        description="The loop round, when the versions read the array in different orders."
+    )
+    moved: list[Version] = Field(description="The versions that took a step. The others wait.")
+    steps: dict[Version, int] = Field(description="Where each version is in its own trace.")
+    answers: dict[Version, int | None] = Field(description="What each would print now.")
+
+
+class Split(BaseModel):
+    """A mistake that shows on the replayed input."""
+
+    kind: Literal["conceptual", "implementation"]
+    frame: int = Field(description="The frame where it can first be seen.")
+    divergence: Divergence
+    cause: str
+    example: str
+    line: int | None = Field(description="The line of the version that is wrong.")
+    expression: str | None
+
+
+class ReplayRun(VersionRun):
+    answer: str | None = Field(description='The expression that is printed, such as "max".')
+    index: str | None = Field(description='The loop variable, such as "i".')
+
+
+class Replay(BaseModel):
+    """All three versions on one input, lined up for playback."""
+
+    input: dict[str, int | list[int]]
+    runs: dict[Version, ReplayRun]
+    frames: list[Frame]
+    splits: list[Split] = Field(description="Empty if all results are the same on this input.")
+
+
 class ComparisonReport(BaseModel):
     problem_id: str
     verdict: Verdict

@@ -36,12 +36,34 @@ export interface CodeProblem {
   line: number | null;
 }
 
+export interface Condition {
+  expression: string;
+  result: boolean;
+  comparisons: { expression: string; left: number; operator: string; right: number; result: boolean }[];
+}
+
+export interface Step {
+  step: number;
+  line: number | null;
+  operation: string;
+  expression: string | null;
+  variables: Record<string, number | null>;
+  arrays: Record<string, (number | null)[]>;
+  changes: { name: string; index: number | null; before: number | null; after: number | null }[];
+  active_indices: { array: string; index: number; access: "read" | "write" | "invalid" }[];
+  condition: Condition | null;
+  loops: { line: number; iteration: number }[];
+  output: string | null;
+  output_length: number;
+  error: CodeProblem | null;
+}
+
 export interface Execution {
   status: "completed" | "code_error" | "runtime_error" | "limit_exceeded";
   output: string;
   code_errors: CodeProblem[];
   runtime_error: CodeProblem | null;
-  steps: unknown[];
+  steps: Step[];
 }
 
 export type Version = "expected" | "intended" | "code";
@@ -82,6 +104,36 @@ export interface Finding {
   };
   explanation: Explanation;
   steps_to_review: StepName[];
+}
+
+/** One moment of the shared timeline: where each version is in its own trace. */
+export interface Frame {
+  event: "start" | "check" | "compare" | "update" | "advance" | "output" | "other" | "error";
+  element: number | null;
+  round: number | null;
+  moved: Version[];
+  steps: Record<Version, number>;
+  answers: Record<Version, number | null>;
+}
+
+export interface Split {
+  kind: Finding["kind"];
+  frame: number;
+  divergence: Finding["divergence"];
+  cause: string;
+  example: string;
+  line: number | null;
+  expression: string | null;
+}
+
+export interface Replay {
+  input: { a: number[] };
+  runs: Record<
+    Version,
+    { source: string; result: Execution; answer: string | null; index: string | null }
+  >;
+  frames: Frame[];
+  splits: Split[];
 }
 
 export type Verdict =

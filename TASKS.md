@@ -65,6 +65,18 @@ Pushed as `c28a9f8`.
 - [x] Phase 5.1: contrast, keyboard and overflow checked at 1920, 1440, 1366 and phone width
 - [x] Review and approval of Phases 5 and 5.1
 
+## Phase 6: Animated execution visualiser (approved)
+
+- [x] `POST /api/v1/replay`: three real traces on one shared timeline
+- [x] Three panels with array, pointer, variables, condition, code line, status and output
+- [x] Play, pause, step, restart, timeline, four speeds, jump to the difference, full screen and keyboard
+- [x] Pause at the point where a version goes wrong, with the cause and condition
+- [x] Switch between the test input, the simplest failing input and a custom input
+- [x] Phone layout with one panel at a time and shared controls
+- [x] Try example plays the visualiser by itself
+- [x] Reduced motion respected
+- [x] Review and approval
+
 ## Before public deployment
 
 - [ ] Persistent API credit limits. Today the counts are in memory and reset when the server restarts

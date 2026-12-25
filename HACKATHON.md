@@ -88,7 +88,7 @@ Only the latest stage counts.
 
 | Date (IST) | Committed and pushed | Main commit | Hash | Estimated points |
 | --- | --- | --- | --- | --- |
-| 25 Dec | [x] | Phases 1 to 5: intent extraction, voice, C interpreter, comparison (`3d679c0`), then the coding workspace | `git log` | 5 |
+| 25 Dec | [x] | Phases 1 to 5: intent extraction, voice, C interpreter, comparison (`3d679c0`), then the coding workspace | `a96e61e` | 5 |
 | 26 Dec | [ ] | | | 0 |
 | 27 Dec | [ ] | | | 0 |
 | 28 Dec | [ ] | | | 0 |

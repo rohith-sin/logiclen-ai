@@ -16,7 +16,20 @@ from .explain import Outcome, explain
 from .inputs import test_inputs
 from .logic import LINES, LogicError, assumptions, write_c
 from .reference import REFERENCES
-from .report import ComparisonReport, Finding, Runs, Tally, Verdict, VersionRun
+from .report import (
+    ComparisonReport,
+    Divergence,
+    Explanation,
+    Finding,
+    Replay,
+    ReplayRun,
+    Runs,
+    Split,
+    Tally,
+    Verdict,
+    VersionRun,
+)
+from .timeline import frame_of, line_up, loop_index
 
 # Total interpreter work for one comparison. Code that never ends is slow to run, so
 # the search stops early instead of running it hundreds of times.
@@ -85,6 +98,44 @@ def _summary(verdict: Verdict, logic: Tally, code: Tally) -> str:
     }[verdict]
 
 
+class NotReady(Exception):
+    """The three versions cannot run yet. Holds the report that says why."""
+
+    def __init__(self, report: ComparisonReport):
+        super().__init__(report.verdict)
+        self.report = report
+
+
+def _versions(
+    problem: Problem, intended: IntendedAlgorithm, code: str
+) -> tuple[dict[str, str], tuple[_Version, _Version, _Version]]:
+    """The student's steps, and the expected, intended and written programs."""
+
+    def not_ready(verdict: Verdict, **details) -> NotReady:
+        return NotReady(
+            ComparisonReport(
+                problem_id=problem.id, verdict=verdict, summary=SUMMARIES[verdict], **details
+            )
+        )
+
+    names = problem.bind(problem.example)
+    steps = {name: getattr(intended, name).expression or "" for name in STEP_NAMES}
+    # Nothing about the answer is revealed until the student's own logic is complete.
+    if questions := _open_questions(problem, intended, steps):
+        raise not_ready("unclear_explanation", questions=questions)
+    try:
+        thinking = _Version("intended", write_c(steps), names)
+    except LogicError as error:
+        raise not_ready("unclear_explanation", questions=[_rephrase(error.step)]) from error
+    except CodeError as error:
+        raise not_ready("unclear_explanation", questions=[_rephrase(_step_on(error))]) from error
+    try:
+        written = _Version("code", code, names)
+    except CodeError as error:
+        raise not_ready("code_cannot_run", code_errors=error.problems) from error
+    return steps, (_Version("expected", write_c(REFERENCES[problem.id]), names), thinking, written)
+
+
 def compare(
     problem: Problem,
     intended: IntendedAlgorithm,
@@ -92,28 +143,12 @@ def compare(
     test_input: Inputs | None = None,
 ) -> ComparisonReport:
     """Compare a confirmed explanation and C code with the verified solution."""
-
-    def report(verdict: Verdict, **details) -> ComparisonReport:
-        details.setdefault("summary", SUMMARIES.get(verdict))
-        return ComparisonReport(problem_id=problem.id, verdict=verdict, **details)
-
-    names = problem.bind(problem.example)
+    try:
+        steps, versions = _versions(problem, intended, code)
+    except NotReady as error:
+        return error.report
+    expected, thinking, written = versions
     reference = REFERENCES[problem.id]
-    steps = {name: getattr(intended, name).expression or "" for name in STEP_NAMES}
-    # Nothing about the answer is revealed until the student's own logic is complete.
-    if questions := _open_questions(problem, intended, steps):
-        return report("unclear_explanation", questions=questions)
-    try:
-        thinking = _Version("intended", write_c(steps), names)
-    except LogicError as error:
-        return report("unclear_explanation", questions=[_rephrase(error.step)])
-    except CodeError as error:
-        return report("unclear_explanation", questions=[_rephrase(_step_on(error))])
-    try:
-        written = _Version("code", code, names)
-    except CodeError as error:
-        return report("code_cannot_run", code_errors=error.problems)
-    expected = _Version("expected", write_c(reference), names)
 
     # The simplest input on which each pair disagrees. For a mistake in the code, the best
     # input is one that the student's own logic gets right.
@@ -150,7 +185,6 @@ def compare(
     code_tally = Tally(passed=sum(d == r for _, r, _, d in ran), tested=len(ran))
 
     findings = []
-    versions = expected, thinking, written
     if wrong_logic:
         fixes = _steps_to_review(problem, steps, reference, expected, wrong_logic)
         findings.append(_finding("conceptual", problem, versions, wrong_logic, fixes, [
@@ -166,8 +200,9 @@ def compare(
 
     shown = test_input or (findings[0].input if findings else problem.example)
     inputs = problem.bind(shown)
-    return report(
-        verdict,
+    return ComparisonReport(
+        problem_id=problem.id,
+        verdict=verdict,
         summary=_summary(verdict, logic_tally, code_tally),
         findings=findings,
         runs=Runs(
@@ -181,6 +216,79 @@ def compare(
         intended_tally=logic_tally,
         code_tally=code_tally,
     )
+
+
+def replay(
+    problem: Problem, intended: IntendedAlgorithm, code: str, values: Inputs
+) -> Replay:
+    """Run all three versions on one input and line up their traces.
+
+    A version is called wrong only if its result is wrong. Another way to the same result
+    is never a mistake.
+    """
+    _, versions = _versions(problem, intended, code)
+    array = problem.inputs[0].name
+    traces = {v.name: _trace(problem, v, values) for v in versions}
+    frames = line_up(traces, len(values[array]))
+    right, meant, did = (behaviour(traces[v.name].result) for v in versions)
+    pairs = []
+    if meant != right:
+        pairs.append(("conceptual", 0, 1))
+    if did not in (right, meant):
+        # If the thinking stops with an error, there is nothing in it to compare the code with.
+        pairs.append(("implementation", 0 if meant[0] else 1, 2))
+    splits = []
+    for kind, first, second in pairs:
+        split, why = _difference(problem, versions[first], versions[second], traces, values, [])
+        splits.append(
+            Split(
+                kind=kind,
+                frame=frame_of(split, why.expression, traces, frames),
+                divergence=split,
+                cause=why.cause,
+                example=why.example,
+                line=why.line,
+                expression=why.expression,
+            )
+        )
+    return Replay(
+        input=values,
+        runs={
+            v.name: ReplayRun(
+                source=v.source,
+                result=traces[v.name].result,
+                answer=traces[v.name].answer,
+                index=loop_index(traces[v.name]),
+            )
+            for v in versions
+        },
+        frames=frames,
+        splits=sorted(splits, key=lambda s: s.frame),
+    )
+
+
+def _trace(problem: Problem, version: _Version, values: Inputs) -> Trace:
+    result = run(version.program, problem.bind(values))
+    return Trace(version.name, result, version.program.answer, problem.inputs[0].name)
+
+
+def _difference(
+    problem: Problem,
+    baseline: _Version,
+    other: _Version,
+    traces: dict[str, Trace],
+    values: Inputs,
+    outcomes: list[Outcome],
+) -> tuple[Divergence, Explanation]:
+    """Where two versions part on one input, and why."""
+    array = problem.inputs[0].name
+    left, right = traces[baseline.name], traces[other.name]
+    split = find_divergence(left, right, len(values[array]))
+
+    def probe(a: list[int]) -> tuple[Trace, Trace]:
+        return _trace(problem, baseline, {array: a}), _trace(problem, other, {array: a})
+
+    return split, explain(left, right, split, values[array], outcomes, probe)
 
 
 def _rephrase(step: str) -> Ambiguity:
@@ -216,16 +324,10 @@ def _finding(
     fixes: list[str],
     outcomes: list[Outcome],
 ) -> Finding:
-    array = problem.inputs[0].name
-
-    def trace(version: _Version, values: Inputs) -> Trace:
-        result = run(version.program, problem.bind(values))
-        return Trace(version.name, result, version.program.answer, array)
-
-    traces = {v.name: trace(v, values) for v in versions}
-    pair = ("expected", "intended") if kind == "conceptual" else ("intended", "code")
-    baseline, other = (v for name in pair for v in versions if v.name == name)
-    split = find_divergence(traces[pair[0]], traces[pair[1]], len(values[array]))
+    traces = {v.name: _trace(problem, v, values) for v in versions}
+    expected, thinking, written = versions
+    pair = (expected, thinking) if kind == "conceptual" else (thinking, written)
+    split, explanation = _difference(problem, *pair, traces, values, outcomes)
     return Finding(
         kind=kind,
         input=values,
@@ -233,14 +335,7 @@ def _finding(
         intended_output=traces["intended"].result.output,
         code_output=traces["code"].result.output,
         divergence=split,
-        explanation=explain(
-            traces[pair[0]],
-            traces[pair[1]],
-            split,
-            values[array],
-            outcomes,
-            probe=lambda a: (trace(baseline, {array: a}), trace(other, {array: a})),
-        ),
+        explanation=explanation,
         steps_to_review=fixes,
     )
 

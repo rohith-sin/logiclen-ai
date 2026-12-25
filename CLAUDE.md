@@ -46,12 +46,13 @@ Inside `execution/`, code flows one way: `source.py` (comments, headers) → `ch
 - To support more C, add it to the checker and the interpreter together, with tests.
 - To add a problem, add its `inputs` in `problems.py`. The engine needs no change.
 
-Inside `comparison/`: `logic.py` writes the six intent steps as C, `inputs.py` lists test inputs simplest first, `engine.py` decides the verdict from behaviour, `divergence.py` matches traces by array element, and `explain.py` states the cause.
+Inside `comparison/`: `logic.py` writes the six intent steps as C, `inputs.py` lists test inputs simplest first, `engine.py` decides the verdict from behaviour, `divergence.py` matches traces by array element, `explain.py` states the cause, and `timeline.py` lines up the traces for playback.
 
 - Only `comparison/` may import `reference.py`. A test checks that the extraction prompt never contains the answer.
 - Every explanation must come from a trace or from counts over the tested inputs. State a general cause only if runs on several array lengths confirm it, and never say "correct" or "right" for something that was only tested. Add a case to `test_explain.py` for each new kind of cause.
 - Return no findings, traces or reference while the student's logic is unclear or their code cannot run.
-- `write_c` and the element matching fit problems with one loop over one array. Problems with more loops need their own versions.
+- `replay()` marks a split only if a result is wrong. A different path to the same answer is never a mistake. A split is shown only once the blamed code has run.
+- `write_c`, the element matching and the timeline fit problems with one loop over one array. Problems with more loops need their own versions.
 
 Backend modules in `backend/app`:
 
@@ -72,6 +73,8 @@ In `frontend/src`: `App.tsx` (hash routes), `Home.tsx` (sidebar shell), `Workspa
 - Any edit to the explanation or code clears the logic, confirmation or report that depended on it.
 - Answers to our questions are added to the explanation as the student's words only. Never add the question text.
 - "Try example" makes real requests. Never replace it with saved results.
+- `playback.ts` turns a replay into what each panel shows. The frame number is the only playback state, so every moment looks the same however it was reached. Never invent steps in the interface.
+- `fixtures/replays.json` holds real replays for the interface tests. If `test_replay.py` says it is out of date, delete it and run that test again.
 - Colour tokens are in `index.css`. Do not use other colours.
 
 ## Sarvam integrations

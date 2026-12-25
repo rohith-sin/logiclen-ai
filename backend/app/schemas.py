@@ -150,6 +150,10 @@ class CompareRequest(ExecuteRequest):
     )
 
 
+class ReplayRequest(CompareRequest):
+    input: dict[str, StrictInt | list[StrictInt]] = Field(description="The input to replay.")
+
+
 SpeechLanguage = Literal["te-IN", "ta-IN", "hi-IN", "en-IN"]
 
 

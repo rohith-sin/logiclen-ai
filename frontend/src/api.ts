@@ -1,4 +1,4 @@
-import type { Execution, Logic, Problem, Report, Transcript } from "./types";
+import type { Execution, Logic, Problem, Replay, Report, Transcript } from "./types";
 
 const BASE = import.meta.env.VITE_API_URL ?? "";
 
@@ -47,3 +47,6 @@ export const runCode = (problem_id: string, code: string, a: number[]) =>
 
 export const analyse = (problem_id: string, intended_algorithm: Logic, code: string) =>
   post<Report>("/compare", { problem_id, intended_algorithm, code, confirmed: true });
+
+export const replay = (problem_id: string, intended_algorithm: Logic, code: string, a: number[]) =>
+  post<Replay>("/replay", { problem_id, intended_algorithm, code, confirmed: true, input: { a } });

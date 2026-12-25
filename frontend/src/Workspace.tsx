@@ -34,10 +34,12 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
   const [result, setResult] = useState<Execution | null>(null);
   const [running, setRunning] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
+  const [testInput, setTestInput] = useState<number[]>(problem.example.a);
   const [focus, setFocus] = useState<Focus | null>(null);
 
   const [report, setReport] = useState<Report | null>(null);
   const [showReport, setShowReport] = useState(false);
+  const [demo, setDemo] = useState(false);
   const [analysing, setAnalysing] = useState(false);
   const [analyseError, setAnalyseError] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -125,8 +127,14 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
     }
   };
 
-  const analyse = async (meant: Logic, written: string) => {
+  const replay = useCallback(
+    (input: number[]) => api.replay(problem.id, logic!, code, input),
+    [problem.id, logic, code],
+  );
+
+  const analyse = async (meant: Logic, written: string, isDemo = false) => {
     clearReport();
+    setDemo(isDemo);
     setAnalysing(true);
     try {
       const next = await api.analyse(problem.id, meant, written);
@@ -161,7 +169,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
       await wait(1600);
       setConfirmed(true);
       await wait(700);
-      if (open.current) await analyse(found, EXAMPLE.code);
+      if (open.current) await analyse(found, EXAMPLE.code, true);
     }
     setPlaying(false);
   };
@@ -231,7 +239,13 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
           report={report}
           logic={logic}
           code={code}
-          onBack={() => setShowReport(false)}
+          testInput={testInput}
+          demo={demo}
+          onReplay={replay}
+          onBack={() => {
+            setDemo(false);
+            setShowReport(false);
+          }}
           onFixLogic={clearLogic}
           onFixCode={(place) => {
             setFocus(place && { ...place });
@@ -274,7 +288,8 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
               running={running}
               locked={locked || running}
               error={codeError}
-              example={problem.example.a}
+              input={testInput}
+              onInput={setTestInput}
               onCode={changeCode}
               onRun={(input) => void run(input)}
             />
