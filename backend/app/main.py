@@ -1,5 +1,6 @@
 import hmac
 import json
+import logging
 import math
 from functools import lru_cache
 
@@ -35,6 +36,8 @@ from .schemas import (
 )
 from .transcription import Transcriber
 from .usage import StoreUnavailable
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="LogicLens AI", version="0.8.0", dependencies=[Depends(refuse_other_sites)])
 app.add_middleware(GZipMiddleware, minimum_size=2000)  # traces are long and repetitive
@@ -205,10 +208,19 @@ async def transcribe(
     data = await read_audio(request)
 
     def work() -> TranscriptResponse:
-        audio = prepare_audio(data, demuxer)
-        # Only audio that is really sent counts.
-        limits.spend(visitor, "speech", math.ceil(audio.duration_seconds))
-        return transcriber.transcribe(audio, language)
+        seconds = None
+        try:
+            audio = prepare_audio(data, demuxer)
+            seconds = audio.duration_seconds
+            # Only audio that is really sent counts.
+            limits.spend(visitor, "speech", math.ceil(seconds))
+            return transcriber.transcribe(audio, language)
+        except ServiceError as error:
+            # Enough to find out why, and nothing of what was said or who said it.
+            logger.warning(
+                "Recording refused: %s, %s, %d bytes, %s s", error.code, demuxer, len(data), seconds
+            )
+            raise
 
     response.headers["Cache-Control"] = "no-store"
     return await run_in_threadpool(work)

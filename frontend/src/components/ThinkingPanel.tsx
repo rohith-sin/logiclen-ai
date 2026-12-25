@@ -1,6 +1,7 @@
 import { Check, Lightbulb, LoaderCircle, Pencil } from "lucide-react";
 import { useState } from "react";
 import type { Logic, LogicStepSpec, StepName } from "../types";
+import { findDoubt, settle } from "../spokenCode";
 import { LogicCards } from "./LogicCards";
 import { VoiceInput } from "./VoiceInput";
 
@@ -27,6 +28,8 @@ interface Props {
 export function ThinkingPanel(props: Props) {
   const { explanation, heard, logic, confirmed, task, locked, error } = props;
   const [answers, setAnswers] = useState<Partial<Record<StepName, string>>>({});
+  const [kept, setKept] = useState<string[]>([]);
+  const doubt = heard ? findDoubt(explanation, kept) : null;
   const busy = locked || task !== null;
   const open = logic?.ambiguities.length ?? 0;
   const given = logic?.ambiguities.map((q) => answers[q.step]?.trim()).filter(Boolean) ?? [];
@@ -71,6 +74,21 @@ export function ThinkingPanel(props: Props) {
                 onChange={(event) => props.onExplanation(event.target.value)}
               />
             </label>
+            {doubt && (
+              <div role="group" aria-label="Check one expression" className="flex flex-wrap items-center gap-2 border-l-4 border-warning pl-3">
+                <p>What did you say here?</p>
+                <button className="btn" disabled={busy} onClick={() => setKept([...kept, doubt.id])}>
+                  {doubt.heard}
+                </button>
+                <button
+                  className="btn"
+                  disabled={busy}
+                  onClick={() => props.onExplanation(settle(explanation, doubt))}
+                >
+                  {doubt.other}
+                </button>
+              </div>
+            )}
             {heard && (
               <p className="text-[13px] text-soft">
                 {heard.note} Heard: “{heard.text}”

@@ -3,8 +3,10 @@ import { useEffect, useRef } from "react";
 const BARS = 72;
 
 /** Shows the microphone's real level, newest on the right. */
-export function Waveform({ analyser }: { analyser: AnalyserNode }) {
+export function Waveform({ analyser, onSound }: { analyser: AnalyserNode; onSound: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const report = useRef(onSound);
+  report.current = onSound;
 
   useEffect(() => {
     const element = canvas.current!;
@@ -25,6 +27,7 @@ export function Waveform({ analyser }: { analyser: AnalyserNode }) {
       last = time;
       analyser.getByteTimeDomainData(samples);
       const loudest = samples.reduce((top, value) => Math.max(top, Math.abs(value - 128)), 0);
+      if (loudest >= 2) report.current();
       levels.push(Math.min(1, loudest / 70));
       levels.shift();
       const { width, height } = element;

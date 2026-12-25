@@ -212,6 +212,17 @@ def test_speech_failures_are_mapped_without_leaking(voice, caplog, error, status
     assert "secret-detail" not in response.text + caplog.text
 
 
+def test_a_refused_recording_leaves_its_reason_in_the_log_and_nothing_else(voice, caplog):
+    client, _ = voice(reply("రహస్యం", "te-IN", 0.1))
+    refused = client.post(URL, content=tone(), headers={"Content-Type": "audio/wav"})
+    assert refused.json()["code"] == "unclear_speech"
+    assert "Recording refused: unclear_speech, wav, 32044 bytes, 1.0 s" in caplog.text
+    assert "రహస్యం" not in caplog.text
+
+    client.post(URL, content=tone(0.2), headers={"Content-Type": "audio/wav"})
+    assert "Recording refused: too_short, wav" in caplog.text
+
+
 def test_recording_is_never_written_to_disk(voice, monkeypatch):
     import tempfile
 
@@ -228,6 +239,8 @@ def test_keyterms_do_not_favour_an_answer():
     words = {word for term in KEYTERMS for word in term.lower().split()}
     assert not words & {"greater", "larger", "bigger", "smaller", "less", "than", "equal"}
     assert {"max", "min"} <= words
+    # Each index the problems use, so that none of them is heard as another.
+    assert {"a of i", "a of j", "a of mid"} <= set(KEYTERMS)
 
 
 def test_a_recording_of_exactly_4_mb_is_accepted():

@@ -12,7 +12,9 @@ from .schemas import TranscriptResponse
 # and must not push a student's logic towards the right answer.
 KEYTERMS = [
     "array", "element", "index", "loop", "variable",
-    "maximum", "minimum", "max", "min", "a of i",
+    "maximum", "minimum", "max", "min",
+    # Every index the problems use. With only "a of i" here, "a of mid" was heard as "a of i".
+    "a of i", "a of j", "a of mid",
 ]
 
 # With key terms, Saaras can invent text for audio without speech. In testing such
