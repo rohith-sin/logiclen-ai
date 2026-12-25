@@ -143,7 +143,7 @@ def build_messages(problem: Problem, explanation: str) -> list[dict]:
     if script := script_of(explanation):
         # Without this, quotes from Malayalam sometimes come back in Telugu letters.
         user["copy_words_in"] = f"{script} and Latin letters only, as in the explanation"
-    prompt = SYSTEM_PROMPT if problem.shape == "scan" else intent_steps.system_prompt(problem)
+    prompt = SYSTEM_PROMPT if problem.reader == "first" else intent_steps.system_prompt(problem)
     return [
         {"role": "system", "content": prompt},
         {"role": "user", "content": json.dumps(user, ensure_ascii=False)},
@@ -186,18 +186,21 @@ _STEP_WORDS = {
     "not_found": {"else"},
     "update": {"swap"},
 }
+# These say one thing only. Other actions can have several parts.
+_ONE_ACTION = {"output", "not_found"}
 
 
 def is_valid_step(problem: Problem, step: str, expression: str) -> bool:
     """Whether one step of a problem's logic is written in the small language we can run."""
-    if problem.shape == "scan":
+    if problem.reader == "first":
         return is_valid_expression(expression, problem.variables)
     words = _STEP_WORDS.get(step, set())
-    if step in ("after_match", "early_stop"):
+    kind = problem.step(step).kind
+    if kind == "choice":
         return expression.strip() in words
     # Commas separate actions, and the two sides of a swap.
     if "," in expression:
-        if step not in ("update", "second_update", "direction_true", "direction_false"):
+        if kind != "action" or step in _ONE_ACTION:
             return False
         expression = expression.replace(",", " ")
     return is_valid_expression(expression, {*problem.variables, *words, "INT_MIN", "INT_MAX"})
@@ -209,13 +212,13 @@ def _check_expressions(output, problem: Problem, last_try: bool = False) -> None
         if step.status is StepStatus.missing or not (step.expression or "").strip():
             continue
         text = step.expression
-        if problem.shape != "scan":
+        if problem.reader != "first":
             # A step about another variable is dropped later, and the student is asked.
-            text = intent_steps.own_part(name, text.strip().rstrip(";"))
+            text = intent_steps.own_part(problem.step(name), text.strip().rstrip(";"))
             if text is None:
                 continue
         if not is_valid_step(problem, name, text):
-            if last_try and problem.shape != "scan":
+            if last_try and problem.reader != "first":
                 # Better to ask the student about one step than to give up on all of them.
                 step.status = StepStatus.missing
                 continue
@@ -334,7 +337,7 @@ class IntentExtractor:
         """Read an explanation. `before_call` runs before every model call and may refuse it."""
         messages = build_messages(problem, explanation)
         source = _normalise(explanation)
-        first = problem.shape == "scan"
+        first = problem.reader == "first"
         contract = ModelOutput if first else intent_steps.output_model(problem.id)
         attempts = 3
         for attempt in range(attempts):

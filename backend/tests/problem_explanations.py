@@ -114,6 +114,75 @@ EXPLANATIONS: dict[str, tuple[str, str, dict[str, str | None]]] = {
         {"outer_start": None, "outer_condition": None, "inner_start": None, "inner_condition": None,
          "comparison": None},
     ),
+    # The five problems added with the configured engine. Not yet run against Sarvam.
+    "smallest, telugu english": (
+        "smallest-element",
+        "min ni a[0] tho start chestanu. Index 1 nundi i < n varaku velli, a[i] min kanna chinna ga "
+        "unte min = a[i] chestanu. Chivariki min print chestanu.",
+        {"initialisation": "min=a[0]", "loop_start": "i=1", "loop_end_condition": "i<n",
+         "comparison": "a[i]<min", "update": "min=a[i]", "output": "print(min)"},
+    ),
+    "smallest, wrong start": (
+        "smallest-element",
+        "I start min at 0 and visit every element. If a[i] is smaller than min, min becomes a[i]. "
+        "At the end I print min.",
+        {"initialisation": "min=0", "loop_start": "i=0", "loop_end_condition": "i<n",
+         "comparison": "a[i]<min", "update": "min=a[i]", "output": "print(min)"},
+    ),
+    "sum, telugu english": (
+        "sum-of-array",
+        "sum ni 0 tho start chestanu. Index 0 nundi i < n varaku velli, prathi sari sum ki a[i] add "
+        "chestanu. Chivariki sum print chestanu.",
+        {"initialisation": "sum=0", "loop_start": "i=0", "loop_end_condition": "i<n",
+         "comparison": None, "update": "sum=sum+a[i]", "output": "print(sum)"},
+    ),
+    "sum, replaces and skips": (
+        "sum-of-array",
+        "Sum starts at 0. The loop goes from index 1 while i is less than n, and each time I put a[i] "
+        "in sum. Then I print sum.",
+        {"initialisation": "sum=0", "loop_start": "i=1", "loop_end_condition": "i<n",
+         "comparison": None, "update": "sum=a[i]", "output": "print(sum)"},
+    ),
+    "even, english": (
+        "count-even",
+        "count is 0 at first. I go through every element. If a[i] % 2 is equal to 0, I increase count "
+        "by 1. After the loop I print count.",
+        {"initialisation": "count=0", "loop_start": "i=0", "loop_end_condition": "i<n",
+         "comparison": "a[i]%2==0", "update": "count=count+1", "output": "print(count)"},
+    ),
+    "even, does not say how": (
+        "count-even",
+        "Anni elements chusi, even numbers ni count chesi, chivariki count print chestanu.",
+        {"initialisation": None, "comparison": None, "output": "print(count)"},
+    ),
+    "occurrences, telugu english": (
+        "count-occurrences",
+        "count = 0 tho start chestanu. Index 0 nundi i < n varaku velli, a[i] target ki equal ayithe "
+        "count ni okati penchutanu. Loop ayyaka count print chestanu.",
+        {"initialisation": "count=0", "loop_start": "i=0", "loop_end_condition": "i<n",
+         "comparison": "a[i]==target", "update": "count=count+1", "output": "print(count)"},
+    ),
+    "occurrences, keeps the position": (
+        "count-occurrences",
+        "count starts at 0. For i from 0 while i < n - 1, if a[i] equals the target I set count to i. "
+        "At the end I print count.",
+        {"initialisation": "count=0", "loop_start": "i=0", "loop_end_condition": "i<n-1",
+         "comparison": "a[i]==target", "update": "count=i", "output": "print(count)"},
+    ),
+    "last, goes on": (
+        "last-occurrence",
+        "pos starts as -1. I check every element from index 0, and whenever a[i] == target I store i "
+        "in pos and continue until the end. Then I print pos.",
+        {"loop_start": "i=0", "loop_end_condition": "i<n", "comparison": "a[i]==target",
+         "update": "pos=i", "after_match": "continue", "not_found": "pos=-1"},
+    ),
+    "last, from the right": (
+        "last-occurrence",
+        "Chivari index n - 1 nundi i >= 0 varaku venakki velthanu. a[i] target ki equal ayithe i print "
+        "chesi aagipothanu. Dorakakapothe loop tarvata -1 print chestanu.",
+        {"loop_start": "i=n-1", "loop_end_condition": "i>=0", "comparison": "a[i]==target",
+         "update": "print(i)", "after_match": "stop", "not_found": "print(-1)"},
+    ),
 }  # fmt: skip
 
 _SAME = {

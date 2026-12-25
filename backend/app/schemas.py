@@ -7,10 +7,12 @@ from pydantic import (
     ConfigDict,
     Field,
     StrictInt,
+    create_model,
     model_serializer,
 )
 
 from .languages import SpeechLanguage
+from .problems import PROBLEMS
 
 
 def _is_text(value: str) -> str:
@@ -33,36 +35,11 @@ class StepStatus(str, Enum):
     missing = "missing"
 
 
-StepName = Literal[
-    "initialisation",
-    "loop_start",
-    "loop_end_condition",
-    "comparison",
-    "update",
-    "output",
-    # Linear search
-    "after_match",
-    "not_found",
-    # Second-largest distinct element
-    "second_start",
-    "second_comparison",
-    "second_update",
-    # Binary search
-    "low_start",
-    "high_start",
-    "middle",
-    "direction",
-    "direction_true",
-    "direction_false",
-    # Bubble sort
-    "outer_start",
-    "outer_condition",
-    "inner_start",
-    "inner_condition",
-    "early_stop",
-]
-# The steps of the first problem. The others are listed with each problem in problems.py.
-STEP_NAMES: tuple[StepName, ...] = StepName.__args__[:6]
+# Every step that a problem in the catalogue uses. A new problem can bring new steps.
+_ALL_STEPS = tuple(dict.fromkeys(s.name for p in PROBLEMS.values() for s in p.steps))
+StepName = Literal[_ALL_STEPS]
+# The steps of the first problem.
+STEP_NAMES: tuple[str, ...] = PROBLEMS["largest-element"].step_names
 
 
 class Step(Strict):
@@ -81,7 +58,13 @@ class Step(Strict):
 
 
 class AlternativeReading(Strict):
-    step: StepName
+    # Part of the first problem's contract, which is kept exactly as it was tested with Sarvam.
+    step: Literal[
+        "initialisation", "loop_start", "loop_end_condition", "comparison", "update", "output",
+        "after_match", "not_found", "second_start", "second_comparison", "second_update",
+        "low_start", "high_start", "middle", "direction", "direction_true", "direction_false",
+        "outer_start", "outer_condition", "inner_start", "inner_condition", "early_stop",
+    ]  # fmt: skip
     readings: list[str] = Field(
         description="Two or more different C-style expressions the words could mean."
     )
@@ -134,38 +117,22 @@ class Ambiguity(BaseModel):
     readings: list[str] = []
 
 
-class IntendedAlgorithm(BaseModel):
-    """The confirmed logic. Only the steps of its own problem are set."""
-
+class _Intended(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    initialisation: Step | None = None
-    second_start: Step | None = None
-    low_start: Step | None = None
-    high_start: Step | None = None
-    outer_start: Step | None = None
-    outer_condition: Step | None = None
-    inner_start: Step | None = None
-    inner_condition: Step | None = None
-    loop_start: Step | None = None
-    loop_end_condition: Step | None = None
-    middle: Step | None = None
-    comparison: Step | None = None
-    update: Step | None = None
-    after_match: Step | None = None
-    second_comparison: Step | None = None
-    second_update: Step | None = None
-    direction: Step | None = None
-    direction_true: Step | None = None
-    direction_false: Step | None = None
-    early_stop: Step | None = None
-    output: Step | None = None
-    not_found: Step | None = None
     ambiguities: list[Ambiguity]
 
     @model_serializer(mode="wrap")
     def _only_own_steps(self, handler):
         return {name: value for name, value in handler(self).items() if value is not None}
+
+
+IntendedAlgorithm = create_model(
+    "IntendedAlgorithm",
+    __base__=_Intended,
+    __doc__="The confirmed logic. Only the steps of its own problem are set.",
+    **{name: (Step | None, None) for name in _ALL_STEPS},
+)
 
 
 class IntentRequest(Strict):

@@ -11,10 +11,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, create_model
 
-from .problems import Problem
+from .problems import Problem, StepSpec
 from .schemas import Ambiguity, IntendedAlgorithm, Step, StepStatus, Strict, Text
 
-RULES = """\
+_RULES = """\
 You record how a programming student INTENDS to solve a problem. The student may write in \
 English, an Indian language, or a romanised mix such as Telugu-English.
 
@@ -53,7 +53,11 @@ variable names. If the student uses other names, use the given name with the sam
 
 alternative_readings is for words with two or more genuinely different meanings that give \
 different expressions. It is usually an empty list.
+"""
 
+# A worked example of another problem, so that it never shows a step of the answer.
+_EXAMPLES = {
+    "count": """\
 Example, for a different problem (count the even numbers; steps start, first_index, \
 loop_condition, test, action, result):
 Explanation: "count ni 1 tho start chesi, index 2 nundi n varaku velli, a[i] odd ayithe count \
@@ -66,29 +70,27 @@ penchutanu"
 penchutanu", "status": "stated", "expression": "count = count + 1"}, "result": {"evidence": \
 null, "status": "missing", "expression": null}, "alternative_readings": []}
 Answer on one line like this, with the steps of this problem.
+""",
+    "product": """\
+Example, for a different problem (multiply the numbers below 10; steps start, first_index, \
+loop_condition, test, action, result):
+Explanation: "product ni 5 tho start chesi, index 2 nundi n varaku velli, a[i] 10 kanna pedda \
+ayithe product ni a[i] tho multiply chestanu"
+{"start": {"evidence": "product ni 5 tho start chesi", "status": "stated", "expression": \
+"product = 5"}, "first_index": {"evidence": "index 2 nundi", "status": "stated", "expression": \
+"i = 2"}, "loop_condition": {"evidence": "n varaku velli", "deciding_words": "n varaku", \
+"status": "stated", "expression": "i <= n"}, "test": {"evidence": "a[i] 10 kanna pedda ayithe", \
+"deciding_words": "pedda", "status": "stated", "expression": "a[i] > 10"}, "action": {"evidence": \
+"product ni a[i] tho multiply chestanu", "status": "stated", "expression": "product = product * \
+a[i]"}, "result": {"evidence": null, "status": "missing", "expression": null}, \
+"alternative_readings": []}
+Answer on one line like this, with the steps of this problem.
+""",
+}
+
+_RULES_END = """\
 The student's mistakes are kept, and the result they never mentioned stays missing.
 """
-
-# Extra rules for one kind of algorithm. None of them says what a right solution does.
-SHAPE_RULES = {
-    "find": """\
-not_found: if the student prints it inside the loop, for every element that does not match, \
-write "else print(...)". If they say "else print ..." without saying whether that happens for \
-each element or once at the end, give both readings in alternative_readings: "else print(...)" \
-and "print(...)".""",
-    "two_best": """\
-comparison and update are about the largest value. second_comparison and second_update are \
-about the second-largest value. If only one check is described, the other steps are missing.""",
-    "halving": """\
-If one sentence tells what happens when the target is larger or smaller than the middle \
-element, the first such test is direction and its action is direction_true. The action of the \
-opposite case is direction_false. "Search the right half" or "go left" does not say what low \
-or high becomes: that action is missing.""",
-    "sort": """\
-"swap them" or "swap a[j] and a[j+1]" is swap(a[j], a[j+1]). "Compare neighbours" or "adjacent \
-elements" means a[j] and a[j+1], but says nothing about the operator. If the student only says \
-"repeat for all elements" for the outer loop, that is 0 to i < n.""",
-}
 
 
 class ConditionStep(Strict):
@@ -139,34 +141,29 @@ def output_model(problem_id: str) -> type[BaseModel]:
 
 def system_prompt(problem: Problem) -> str:
     steps = "\n".join(f"- {spec.name}: {spec.note}" for spec in problem.steps)
-    return f"{RULES}\nSteps for this problem:\n{steps}\n\n{SHAPE_RULES[problem.shape]}\n"
-
-
-# The variable each start step is about, so that "pos = -1" is not taken for a loop start.
-_ABOUT = {
-    "initialisation": "max", "second_start": "second", "loop_start": "i", "outer_start": "i",
-    "inner_start": "j", "low_start": "low", "high_start": "high", "middle": "mid",
-}  # fmt: skip
+    family = problem.family
+    rules = f"{_RULES}\n{_EXAMPLES[family.prompt_example]}{_RULES_END}"
+    return f"{rules}\nSteps for this problem:\n{steps}\n\n{family.reading_rules}\n"
 
 
 _ENDS = re.compile(r"(?:stop|break|return|exit)(?:\(\))?;?")
 
 
-def own_part(step: str, expression: str) -> str | None:
+def own_part(spec: StepSpec, expression: str) -> str | None:
     """The part of an answer that is about this step: "max = 0, second = 0" has two."""
-    if step in ("after_match", "early_stop"):
+    if spec.kind == "choice":
         return "stop" if _ENDS.fullmatch(expression) else expression
-    if step == "update":
+    if spec.name == "update":
         # Ending the loop has a step of its own.
         first, *rest = re.split(r",(?![^(\[]*[)\]])", expression)
         return first.strip() if rest and all(_ENDS.fullmatch(r.strip()) for r in rest) else expression
-    if step not in _ABOUT:
+    if not (about := spec.about):
         return expression
     if shared := re.fullmatch(r"((?:\w+\s*=\s*){2,})([^=,]+)", expression):  # max = second = 0
         names = [name.strip() for name in shared[1].split("=")]
-        return f"{_ABOUT[step]} = {shared[2]}" if _ABOUT[step] in names else None
+        return f"{about} = {shared[2]}" if about in names else None
     parts = [part.strip() for part in expression.split(",")]
-    own = [part for part in parts if re.match(rf"{_ABOUT[step]}\s*=(?!=)", part)]
+    own = [part for part in parts if re.match(rf"{about}\s*=(?!=)", part)]
     return own[0] if len(own) == 1 else None
 
 
@@ -181,19 +178,21 @@ _OPERATOR = re.compile(r"[<>]|[=!]=")
 
 def put_in_place(output: BaseModel, problem: Problem) -> None:
     """Move words the model quoted under the wrong step. Nothing is added or changed."""
-    if problem.shape != "find":
+    if not {"loop_start", "loop_end_condition"} <= set(problem.step_names):
         return
-    start, end, absent = output.loop_start, output.loop_end_condition, output.not_found
-    stored = re.match(r"(\w+)\s*=(?!=)", (output.update.expression or "").strip())
-    first = re.match(r"(\w+)\s*=(?!=)", (start.expression or "").strip())
-    if stored and first and stored[1] == first[1] and absent.status is StepStatus.missing:
-        # "pos starts at 0" is about the answer, not about where the loop begins.
-        output.not_found = Step(
-            evidence=start.evidence, status=start.status, expression=start.expression
-        )
-        start = output.loop_start = Step(
-            evidence=None, status=StepStatus.missing, expression=None
-        )
+    start, end = output.loop_start, output.loop_end_condition
+    if problem.family.result == "position":
+        stored = re.match(r"(\w+)\s*=(?!=)", (output.update.expression or "").strip())
+        first = re.match(r"(\w+)\s*=(?!=)", (start.expression or "").strip())
+        absent = output.not_found.status is StepStatus.missing
+        if stored and first and stored[1] == first[1] and absent:
+            # "pos starts at 0" is about the answer, not about where the loop begins.
+            output.not_found = Step(
+                evidence=start.evidence, status=start.status, expression=start.expression
+            )
+            start = output.loop_start = Step(
+                evidence=None, status=StepStatus.missing, expression=None
+            )
     both = re.fullmatch(r"(i\s*=\s*[^=,;<>]+)[,;]\s*(i\s*[<>!]=?.+)", (end.expression or "").strip())
     if both:
         end.expression = both[2]
@@ -205,7 +204,7 @@ def put_in_place(output: BaseModel, problem: Problem) -> None:
 
 def _only_a_name(problem: Problem, step: str, expression: str) -> bool:
     """Whether "never found" was answered with "print(pos)", which does not say what pos holds."""
-    if step != "not_found" or problem.shape not in ("find", "halving"):
+    if step != "not_found" or problem.family.result != "position":
         return False
     printed = re.fullmatch(r"(?:else\s+)?print\(\s*([A-Za-z_]\w*)\s*\)", expression)
     known = {name for spec in problem.inputs for name in (spec.name, spec.length_name)}
@@ -238,17 +237,18 @@ def finalise(output: BaseModel, problem: Problem, source: str, clean) -> Intende
         distinct = list({re.sub(r"[\s;]+", "", r): r for r in item.readings if r.strip()}.values())
         if len(distinct) > 1:
             readings[item.step] = distinct
-    if problem.shape == "find" and output.after_match.status is StepStatus.missing:
+    names = problem.step_names
+    if "after_match" in names and output.after_match.status is StepStatus.missing:
         # "print(i), break" was read as one step, but it answers two.
         action = output.update
         if re.search(r",\s*(stop|break|return)\b", action.expression or ""):
             output.after_match = Step(
                 evidence=action.evidence, status=StepStatus.stated, expression="stop"
             )
-    if problem.shape == "two_best" and output.second_start.status is StepStatus.missing:
+    if "second_start" in names and output.second_start.status is StepStatus.missing:
         # "max and second both start at 0" can come back as one step, but it says two things.
         both = output.initialisation
-        if own := own_part("second_start", (both.expression or "").strip()):
+        if own := own_part(problem.step("second_start"), (both.expression or "").strip()):
             output.second_start = Step(
                 evidence=both.evidence, status=both.status, expression=own
             )
@@ -257,7 +257,7 @@ def finalise(output: BaseModel, problem: Problem, source: str, clean) -> Intende
     for spec in problem.steps:
         found = getattr(output, spec.name)
         expression = (found.expression or "").strip().rstrip(";").strip()
-        expression = own_part(spec.name, expression) or ""
+        expression = own_part(spec, expression) or ""
         quote = clean(found.evidence or "")
         missing = found.status is StepStatus.missing or not expression
         missing = missing or _only_a_name(problem, spec.name, expression)

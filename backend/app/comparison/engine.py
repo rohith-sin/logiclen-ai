@@ -25,6 +25,7 @@ from .explain import Outcome
 from .inputs import test_inputs
 from .logic import LogicError, assumptions, write_program
 from .reference import REFERENCES
+from .registry import engine_of, known_of
 from .report import (
     ComparisonReport,
     Divergence,
@@ -246,7 +247,7 @@ def replay(
     """
     _, versions = _versions(problem, intended, code)
     traces = {v.name: _trace(problem, v, values) for v in versions}
-    frames = line_up(traces, len(values[problem.array]))
+    frames = line_up(traces, _size(problem, values))
     right, meant, did = (behaviour(traces[v.name].result) for v in versions)
     pairs = []
     if meant != right:
@@ -289,13 +290,22 @@ def replay(
     )
 
 
+def _size(problem: Problem, values: Inputs) -> int:
+    return len(values.get(problem.array, []))
+
+
+def _narrows(trace: Trace) -> bool:
+    """Whether it looks for a position in rounds, as binary search does."""
+    return trace.family.matched_by == "round" and trace.family.result == "position"
+
+
 def _range(trace: Trace) -> tuple[str, ...]:
-    return (trace.range_ends() or ()) if trace.shape == "halving" else ()
+    return (trace.range_ends() or ()) if _narrows(trace) else ()
 
 
 def _pointers(trace: Trace) -> list[str]:
     names = trace.subscripts()
-    if trace.shape in ("halving", "sort"):
+    if trace.family.matched_by == "round":
         return list(dict.fromkeys([*_range(trace), *names]))
     index = loop_index(trace)
     return [index] if index else []
@@ -305,8 +315,8 @@ def _outcomes(
     problem: Problem, versions: tuple[_Version, ...], first: int, second: int
 ) -> list[Outcome]:
     """Results on some more inputs, so that a replay names the same cause as the report."""
-    if problem.shape == "scan":
-        return []
+    if not (known_of(problem) or engine_of(problem.shape).explainer.patterns):
+        return []  # nothing would be recognised
     outcomes = []
     for values in islice(test_inputs(problem), PATTERN_INPUTS):
         inputs = problem.bind(values)
@@ -332,12 +342,12 @@ def _difference(
 ) -> tuple[Divergence, Explanation]:
     """Where two versions part on one input, and why."""
     left, right = traces[baseline.name], traces[other.name]
-    split = find_divergence(left, right, len(values[problem.array]))
+    split = find_divergence(left, right, _size(problem, values))
 
     def probe(inputs: Inputs) -> tuple[Trace, Trace]:
         return _trace(problem, baseline, inputs), _trace(problem, other, inputs)
 
-    return split, explain(left, right, split, values, outcomes, probe)
+    return split, explain(left, right, split, values, outcomes, probe, known_of(problem))
 
 
 def _rephrase(step: str) -> Ambiguity:
@@ -397,13 +407,21 @@ def _steps_to_review(
     expected: _Version,
     failing: Inputs,
 ) -> list[str]:
-    """The fewest steps that make the logic work when taken from the reference."""
+    """The fewest steps that make the logic work when taken from the reference.
+
+    An optional step that the reference does not have is taken away.
+    """
     names = problem.bind(problem.example)
-    different = [n for n in reference if steps[n].replace(" ", "") != reference[n].replace(" ", "")]
+    different = [
+        n for n in dict.fromkeys([*reference, *steps])
+        if steps.get(n, "").replace(" ", "") != reference.get(n, "").replace(" ", "")
+    ]  # fmt: skip
 
     def works(chosen: tuple[str, ...]) -> bool:
         try:
-            source, _ = write_program(steps | {n: reference[n] for n in chosen}, problem.shape)
+            changed = steps | {n: reference.get(n) for n in chosen}
+            kept = {n: text for n, text in changed.items() if text is not None}
+            source, _ = write_program(kept, problem.shape)
             fixed = _Version("intended", source, names)
         except (CodeError, LogicError):
             return False

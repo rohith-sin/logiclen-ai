@@ -5,7 +5,9 @@ import random
 from pathlib import Path
 
 import pytest
+from array_cases import FROM_RIGHT
 from fastapi.testclient import TestClient
+from problem_cases import logic as problem_logic
 from test_comparison import PROBLEM, SMALLER, TOO_FAR, ZERO, check, logic
 from test_execution import SKIPS_LAST, largest
 
@@ -257,10 +259,16 @@ def test_interface_fixtures_are_real_replays():
     }
     # The same example students that the website plays for the other problems.
     examples = json.loads((FIXTURES.parent / "examples.json").read_text(encoding="utf-8"))
-    for name in ("linear-search", "binary-search", "bubble-sort"):
+    for name in ("linear-search", "binary-search", "bubble-sort", "sum-of-array", "count-even"):
         thinking = IntendedAlgorithm.model_validate(examples[name]["savedLogic"])
         done = replay(PROBLEMS[name], thinking, examples[name]["code"], PROBLEMS[name].example)
         real[name] = done.model_dump(mode="json")
+    # A search from the right. The elements it has not reached yet are not skipped.
+    found = replay(
+        PROBLEMS["last-occurrence"], problem_logic("last-occurrence"), FROM_RIGHT,
+        {"a": [3, 1, 3, 7], "target": 3},
+    )  # fmt: skip
+    real["last-occurrence"] = found.model_dump(mode="json")
     same_as_file(FIXTURES, real)
 
 

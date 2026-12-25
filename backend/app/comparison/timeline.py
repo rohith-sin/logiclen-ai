@@ -40,8 +40,9 @@ class _Track:
 
     def __init__(self, trace: Trace, size: int):
         self.trace, self.index = trace, loop_index(trace)
+        self.sorts = trace.family.result == "array"
         self.moves = {self.index, *(trace.range_ends() or ())}
-        self.printing = trace.printing_loops() if trace.shape == "sort" else set()
+        self.printing = trace.printing_loops() if self.sorts else set()
         self.checks = {s.step for s in loop_checks(trace)}
         self.answer = trace.answer.split("[")[0] if trace.answer else None
         self.steps = trace.result.steps[1:]
@@ -109,12 +110,12 @@ class _Track:
         if step.condition:
             return "check" if step.step in self.checks else "compare"
         names = {c.name for c in step.changes}
-        if self.answer in names or (self.trace.shape == "sort" and self.trace.array in names):
+        if self.answer in names or (self.sorts and self.trace.array in names):
             return "update"
         return "advance" if self.moves & names or self._next_loop(names) else "other"
 
     def _next_loop(self, names: set[str]) -> bool:
-        return self.trace.shape == "sort" and bool(names & set(self.trace.subscripts()))
+        return self.sorts and bool(names & set(self.trace.subscripts()))
 
 
 def line_up(traces: dict[Version, Trace], size: int) -> list[Frame]:
@@ -122,7 +123,7 @@ def line_up(traces: dict[Version, Trace], size: int) -> list[Frame]:
     tracks = {name: _Track(trace, size) for name, trace in traces.items()}
     # A search that jumps, or a sort that comes back, has rounds rather than elements.
     by_element = all(
-        track.trace.shape not in ("halving", "sort") and track.in_order()
+        track.trace.family.matched_by == "element" and track.in_order()
         for track in tracks.values()
     )
     parts = {name: track.parts(by_element) for name, track in tracks.items()}

@@ -1,0 +1,1977 @@
+{
+ "sent": {
+  "largest-element": {
+   "prompt": "0736983687ef65f8",
+   "schema": "d597846b1cb5c197",
+   "ideas": "a855bd80a8dc4275"
+  },
+  "linear-search": {
+   "prompt": "ab4173f3df67c30c",
+   "schema": "f07ee80dfc623e36",
+   "ideas": "62f3327b71c1418d"
+  },
+  "second-largest": {
+   "prompt": "9864746a86934b85",
+   "schema": "9fc0a11bfd1fa252",
+   "ideas": "9643392df4afcad3"
+  },
+  "binary-search": {
+   "prompt": "fd3747a8b646f778",
+   "schema": "f9c9e4707a4c801d",
+   "ideas": "561197f9b9358e7f"
+  },
+  "bubble-sort": {
+   "prompt": "9ce9283c2aa8835f",
+   "schema": "847c43c61d22e5ac",
+   "ideas": "e0bd6254b913a1fa"
+  }
+ },
+ "cases": {
+  "largest-element/code/0": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "04e690c90aad1712",
+   "replay": "0021da225a8ec356"
+  },
+  "largest-element/code/1": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your loop stops before the final element.",
+     "On input [1, 2], index 1 is skipped because i < n - 1 is 1 < 1, which is false."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     5,
+     "Your loop stops before the final element."
+    ]
+   ],
+   "report": "dd65fc6e240d094f",
+   "replay": "a4dc053f876f4745"
+  },
+  "largest-element/code/2": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code reads past the end of the array.",
+     "On input [1], i <= n is 1 <= 1, which is true, so the loop goes on and reads index 1. The only index is 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     4,
+     "Your code reads past the end of the array."
+    ]
+   ],
+   "report": "f480f0a1f568a826",
+   "replay": "6584321c6fca486e"
+  },
+  "largest-element/code/3": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code skips the second element.",
+     "On input [1, 2], the loop starts at index 2, so index 1 is never read."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     7,
+     "Your code skips the second element."
+    ]
+   ],
+   "report": "6abed5ca94203824",
+   "replay": "bbc0581e54a548e0"
+  },
+  "largest-element/code/4": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code never reads the first element.",
+     "On input [1], the loop starts at index 1, so index 0 is never read. max starts at 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     3,
+     "Your code never reads the first element."
+    ]
+   ],
+   "report": "b9973fafa70917eb",
+   "replay": "78ebc57f778bc399"
+  },
+  "largest-element/code/5": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code prints the smallest element on every tested input.",
+     "On input [1, 2], at index 1, a[i] < max is 2 < 1, which is false, so max stays 1. Your logic has 2 here."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     5,
+     "Your code makes a different decision from your logic's check."
+    ]
+   ],
+   "report": "117790c4a0352994",
+   "replay": "5c8e04aedf885ba4"
+  },
+  "largest-element/code/6": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "de19884a2846b762",
+   "replay": "d28c2a15d88ba0d5"
+  },
+  "largest-element/code/7": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code stores the wrong value in max.",
+     "On input [1, 2], at index 1, max = i sets max to 1. Your logic has 2 here."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     5,
+     "Your code stores the wrong value in max."
+    ]
+   ],
+   "report": "520278e33b3634c5",
+   "replay": "c78782dcb5bf5fc2"
+  },
+  "largest-element/code/8": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code changes max inside a condition instead of comparing.",
+     "On input [2, 1], at index 1, max = a[i] sets max to 1. Your logic has 2 here."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     5,
+     "Your code changes max inside a condition instead of comparing."
+    ]
+   ],
+   "report": "e44d5fe79c878f15",
+   "replay": "9515e35662af5620"
+  },
+  "largest-element/code/9": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code prints the last element on every tested input.",
+     "On input [2, 1], at index 1, max = a[i] sets max to 1. Your logic has 2 here."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     5,
+     "Your code stores the wrong value in max without the check that decides it."
+    ]
+   ],
+   "report": "7ece851ee55ee0bb",
+   "replay": "e968acd7b98bfb3f"
+  },
+  "largest-element/code/10": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code moves 2 places at a time, so it skips elements.",
+     "On input [1, 2, 3], i goes from 1 to 3, so index 2 is never read."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     11,
+     "Your code moves 2 places at a time, so it skips elements."
+    ]
+   ],
+   "report": "e4566c0d59a99e12",
+   "replay": "efcccddfcffcf70a"
+  },
+  "largest-element/code/11": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code never prints an answer.",
+     "On input [1], no number is printed."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     5,
+     "Your code never prints an answer."
+    ]
+   ],
+   "report": "62c31fb9f56f29fe",
+   "replay": "443183ce56223cbc"
+  },
+  "largest-element/code/12": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code prints inside the loop.",
+     "On input [1, 2], it prints 2 numbers instead of 1: 2, 2."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     9,
+     "Your code prints inside the loop."
+    ]
+   ],
+   "report": "c621478d0639c30c",
+   "replay": "70bf7b77d7023fc1"
+  },
+  "largest-element/code/13": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code leaves the loop before every element is read.",
+     "On input [1, 2, 3], break ends the loop, so index 2 is skipped."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     13,
+     "Your code leaves the loop before every element is read."
+    ]
+   ],
+   "report": "09fe8fed2c5d85c0",
+   "replay": "5260481ba5b14f73"
+  },
+  "largest-element/code/14": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code has a loop that did not end.",
+     "On input [1, 2], i < n was still true in round 1001, so the run was stopped."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     25,
+     "Your code has a loop that did not end."
+    ]
+   ],
+   "report": "67ff9f4d9d9542a3",
+   "replay": "600322c95a9b9f75"
+  },
+  "largest-element/code/15": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code stops with an error.",
+     "On input [1]: max is used before it is given a value."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     5,
+     "Your code stops with an error."
+    ]
+   ],
+   "report": "1611ed1d56a1013d",
+   "replay": "3a02a8fc5d70db08"
+  },
+  "largest-element/code/16": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code prints the first element on every tested input.",
+     "On input [1, 2], it prints 1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     7,
+     "Your code does not give the same result as your logic."
+    ]
+   ],
+   "report": "de96f535474ab695",
+   "replay": "a16bd26cf9c85994"
+  },
+  "largest-element/code/17": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code never reads the first element.",
+     "On input [1], the loop starts at index 1, so index 0 is never read. max starts at -2147483648."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     3,
+     "Your code never reads the first element."
+    ]
+   ],
+   "report": "efb909cbee9bdbdf",
+   "replay": "b36008c36a88bdb8"
+  },
+  "largest-element/code/18": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code makes a different decision from your logic's check.",
+     "On input [3, 1, 2], at index 2, a[i] > a[i - 1] is 2 > 1, which is true, so max becomes 2. Your logic has 3 here."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     8,
+     "Your code makes a different decision from your logic's check."
+    ]
+   ],
+   "report": "66b66ec2e8a7270b",
+   "replay": "ee3109318093c2c9"
+  },
+  "largest-element/thinking/0": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic never reads the first element.",
+     "On input [1], the loop starts at index 1, so index 0 is never read. max starts at 0."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     3,
+     "Your logic never reads the first element."
+    ]
+   ],
+   "report": "e7cad7056637f6ae",
+   "replay": "4b9744dc5efa7282"
+  },
+  "largest-element/thinking/1": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic skips the second element.",
+     "On input [1, 2], the loop starts at index 2, so index 1 is never read."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     7,
+     "Your logic skips the second element."
+    ]
+   ],
+   "report": "3806873c8baacec4",
+   "replay": "25ce50b8fd606daf"
+  },
+  "largest-element/thinking/2": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "The loop in your logic stops before the final element.",
+     "On input [1, 2], index 1 is skipped because i < n - 1 is 1 < 1, which is false."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     5,
+     "The loop in your logic stops before the final element."
+    ]
+   ],
+   "report": "62df6802378a1ec9",
+   "replay": "741068423146609b"
+  },
+  "largest-element/thinking/3": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic reads past the end of the array.",
+     "On input [1], i <= n is 1 <= 1, which is true, so the loop goes on and reads index 1. The only index is 0."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     4,
+     "Your logic reads past the end of the array."
+    ]
+   ],
+   "report": "998048c4f3194cf8",
+   "replay": "328bba2d53c76edf"
+  },
+  "largest-element/thinking/4": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic prints the smallest element on every tested input.",
+     "On input [1, 2], at index 1, a[i] < max is 2 < 1, which is false, so max stays 1. The expected logic has 2 here."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     5,
+     "Your logic makes a different decision from the expected logic's check."
+    ]
+   ],
+   "report": "9a94bbee5093d53d",
+   "replay": "c07ec34ad8fc8834"
+  },
+  "largest-element/thinking/5": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic stores the wrong value in max.",
+     "On input [1, 2], at index 1, max = i sets max to 1. The expected logic has 2 here."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     5,
+     "Your logic stores the wrong value in max."
+    ]
+   ],
+   "report": "2028e6b7b2b0eec0",
+   "replay": "abd4bef5825bf239"
+  },
+  "largest-element/thinking/6": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic prints the first element on every tested input.",
+     "On input [1, 2], it prints 1."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     7,
+     "Your logic does not give the same result as the expected logic."
+    ]
+   ],
+   "report": "7138854b032966d3",
+   "replay": "a4f1bea7cda8c238"
+  },
+  "largest-element/thinking/7": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "c772a70037926c79",
+   "replay": "6a9a7dbb51fe8d08"
+  },
+  "largest-element/both": {
+   "verdict": "both",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic never reads the first element.",
+     "On input [1], the loop starts at index 1, so index 0 is never read. max starts at 0."
+    ],
+    [
+     "implementation",
+     "Your loop stops before the final element.",
+     "On input [1, 2], index 1 is skipped because i < n - 1 is 1 < 1, which is false."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     3,
+     "Your logic never reads the first element."
+    ]
+   ],
+   "report": "de5be85c583197cc",
+   "replay": "f098688ecfe07b3a"
+  },
+  "linear-search/right": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "52e87542f355ad45",
+   "replay": "3306afe0db9f7009"
+  },
+  "linear-search/right/print and return": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "8a83a8faf5c40bed",
+   "replay": "cffe379a4eb51b4c"
+  },
+  "linear-search/right/while loop": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "0d3f8ee23c686196",
+   "replay": "1268cd152a24d1e8"
+  },
+  "linear-search/right/from the right": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "165fd950a7139b5c",
+   "replay": "b3d606611bdf6378"
+  },
+  "linear-search/right/flag": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "4516efc35215f87f",
+   "replay": "c13670892e5881de"
+  },
+  "linear-search/code/0": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your loop stops before the final element.",
+     "On input [1] with target 1, index 0 is skipped because i < n - 1 is 0 < 0, which is false."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     5,
+     "Your loop stops before the final element."
+    ]
+   ],
+   "report": "d71afb8f952e23dc",
+   "replay": "9b4bc0251cb4ee8b"
+  },
+  "linear-search/code/1": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code never reads the first element.",
+     "On input [1] with target 1, the loop starts at index 1, so index 0 is never read. pos starts at -1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     7,
+     "Your code never reads the first element."
+    ]
+   ],
+   "report": "6b341fee64e2bf89",
+   "replay": "f89b4ddab7d4febf"
+  },
+  "linear-search/code/2": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code reads past the end of the array.",
+     "On input [1] with target 4, i <= n is 1 <= 1, which is true, so the loop goes on and reads index 1. The only index is 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     7,
+     "Your code reads past the end of the array."
+    ]
+   ],
+   "report": "5c26ef6e46e6acd0",
+   "replay": "a8b7c9ea0935d92c"
+  },
+  "linear-search/code/3": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code gives the last match instead of the first.",
+     "On input [1, 1] with target 1, it prints 1. Your logic prints 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     13,
+     "Your code gives the last match instead of the first."
+    ]
+   ],
+   "report": "e1f7fa871f221876",
+   "replay": "36b3f1a4569b7bf4"
+  },
+  "linear-search/code/4": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code prints the value that was found instead of its index.",
+     "On input [1] with target 1, it prints 1. Your logic prints 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     5,
+     "Your code prints the value that was found instead of its index."
+    ]
+   ],
+   "report": "2d58b464d58e0f7a",
+   "replay": "954fd5202ee37319"
+  },
+  "linear-search/code/5": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code gives positions that are 1 too high.",
+     "On input [1] with target 1, it prints 1. Your logic prints 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     5,
+     "Your code gives positions that are 1 too high."
+    ]
+   ],
+   "report": "1d34bd35c1c01a83",
+   "replay": "3b68919132dce746"
+  },
+  "linear-search/code/6": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code makes a different decision from your logic's check.",
+     "On input [1] with target 1, a[i] != target is 1 != 1, which is false. In your logic, a[i] == target is true here."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     5,
+     "Your code makes a different decision from your logic's check."
+    ]
+   ],
+   "report": "8d872096a58cb337",
+   "replay": "20a16ef79b651d5e"
+  },
+  "linear-search/code/7": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code prints 0 when the target is not in the array.",
+     "On input [1] with target 4, it prints 0. Your logic prints -1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     7,
+     "Your code prints 0 when the target is not in the array."
+    ]
+   ],
+   "report": "78292ca2745964cd",
+   "replay": "9931e748452ab67e"
+  },
+  "linear-search/code/8": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code changes a inside a condition instead of comparing.",
+     "On input [1] with target 4, a[i] = target sets a[0] to 4."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     9,
+     "Your code changes a inside a condition instead of comparing."
+    ]
+   ],
+   "report": "77781a179b2a33ad",
+   "replay": "c3fb9aaecaf59cf3"
+  },
+  "linear-search/code/9": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code prints -1 for every element that does not match.",
+     "On input [1, 2] with target 1, it prints 0, -1. Your logic prints 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     14,
+     "Your code prints -1 for every element that does not match."
+    ]
+   ],
+   "report": "80bbb5031fcd1558",
+   "replay": "67de5979046679e9"
+  },
+  "linear-search/code/10": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code also prints -1 after it has found the target.",
+     "On input [1] with target 1, it prints 0, -1. Your logic prints 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     9,
+     "Your code also prints -1 after it has found the target."
+    ]
+   ],
+   "report": "ebf4b23f4056ece0",
+   "replay": "d681cdee9f17e436"
+  },
+  "linear-search/code/11": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code prints no number when the target is not in the array.",
+     "On input [1] with target 4, it prints no number. Your logic prints -1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     7,
+     "Your code prints no number when the target is not in the array."
+    ]
+   ],
+   "report": "f785b22b7a28f777",
+   "replay": "a0b47830482db6a5"
+  },
+  "linear-search/code/12": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code decides after looking at only the first element.",
+     "On input [1, 2] with target 2, it prints -1. Your logic prints 1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     10,
+     "Your code decides after looking at only the first element."
+    ]
+   ],
+   "report": "e606597f7d8d3201",
+   "replay": "5f39607340bcb6c6"
+  },
+  "linear-search/thinking/0": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "The loop in your logic stops before the final element.",
+     "On input [1] with target 1, index 0 is skipped because i < n - 1 is 0 < 0, which is false."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     5,
+     "The loop in your logic stops before the final element."
+    ]
+   ],
+   "report": "4af2f71038e3d9bf",
+   "replay": "e262edcaaa21abe4"
+  },
+  "linear-search/thinking/1": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic gives the last match instead of the first.",
+     "On input [1, 1] with target 1, it prints 1. The expected logic prints 0."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     13,
+     "Your logic gives the last match instead of the first."
+    ]
+   ],
+   "report": "3cd8ca144ce39f59",
+   "replay": "5ebc80a515ec3c8d"
+  },
+  "linear-search/thinking/2": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic prints every match, not only the first.",
+     "On input [1, 1] with target 1, it prints 0, 1. The expected logic prints 0."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     16,
+     "Your logic prints every match, not only the first."
+    ]
+   ],
+   "report": "8d7186565c04aaaf",
+   "replay": "f431bfbdf52472ca"
+  },
+  "linear-search/thinking/3": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic prints -1 for every element that does not match.",
+     "On input [1, 2] with target 2, it prints -1, 1. The expected logic prints 1."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     15,
+     "Your logic prints -1 for every element that does not match."
+    ]
+   ],
+   "report": "76d3386d9dd84b11",
+   "replay": "c21db818db4392b4"
+  },
+  "linear-search/thinking/4": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic never reads the first element.",
+     "On input [1] with target 1, the loop starts at index 1, so index 0 is never read. pos starts at -1."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     7,
+     "Your logic never reads the first element."
+    ]
+   ],
+   "report": "5ab7e75c41f08dc1",
+   "replay": "fcdd02f3d8bea217"
+  },
+  "linear-search/thinking/5": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic prints the value that was found instead of its index.",
+     "On input [1] with target 1, it prints 1. The expected logic prints 0."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     5,
+     "Your logic prints the value that was found instead of its index."
+    ]
+   ],
+   "report": "1af78a5d0ea2546c",
+   "replay": "356bed96446598c9"
+  },
+  "linear-search/both": {
+   "verdict": "both",
+   "causes": [
+    [
+     "conceptual",
+     "The loop in your logic stops before the final element.",
+     "On input [1] with target 1, index 0 is skipped because i < n - 1 is 0 < 0, which is false."
+    ],
+    [
+     "implementation",
+     "Your code reads past the end of the array.",
+     "On input [1] with target 4, i <= n is 1 <= 1, which is true, so the loop goes on and reads index 1. The only index is 0."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     5,
+     "The loop in your logic stops before the final element."
+    ]
+   ],
+   "report": "d4ba33288406e21b",
+   "replay": "2dbecd9ca0d0179f"
+  },
+  "second-largest/right": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "fa195400b9c0b8b1",
+   "replay": "2b27e8d58f32e1a1"
+  },
+  "second-largest/right/two loops": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "7a8cf2071de28775",
+   "replay": "e4657ba0131bffbf"
+  },
+  "second-largest/right/both from the smallest int": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "9a48520b6e1199f2",
+   "replay": "3bc6a13c7647b146"
+  },
+  "second-largest/right/sort first": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "a6cf4fd1a13c2ed2",
+   "replay": "eaa4cdd7bbcd2269"
+  },
+  "second-largest/code/0": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code loses the old largest value when a larger one comes.",
+     "On input [1, 2], max goes from 1 to 2, but 1 is not kept: second is INT_MIN."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     8,
+     "Your code loses the old largest value when a larger one comes."
+    ]
+   ],
+   "report": "7c5c690a4315439d",
+   "replay": "cad0cf4e33567df9"
+  },
+  "second-largest/code/1": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code loses the old largest value when a larger one comes.",
+     "On input [1, 2], max goes from 1 to 2, but 1 is not kept: second is 2."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     8,
+     "Your code loses the old largest value when a larger one comes."
+    ]
+   ],
+   "report": "9fa012f98e33757a",
+   "replay": "89a34ed04d855efa"
+  },
+  "second-largest/code/2": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code counts a repeated largest value as the second largest.",
+     "On input [1, 1], it prints 1. Your logic prints -1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     7,
+     "Your code counts a repeated largest value as the second largest."
+    ]
+   ],
+   "report": "4f5afeb0cf151dd4",
+   "replay": "193fffb91cd425be"
+  },
+  "second-largest/code/3": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your loop stops before the final element.",
+     "On input [1, 2], index 1 is skipped because i < n - 1 is 1 < 1, which is false."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     7,
+     "Your loop stops before the final element."
+    ]
+   ],
+   "report": "9f8101cb77b1ab1e",
+   "replay": "feb15b24fe80207c"
+  },
+  "second-largest/code/4": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code reads past the end of the array.",
+     "On input [1], i <= n is 1 <= 1, which is true, so the loop goes on and reads index 1. The only index is 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     5,
+     "Your code reads past the end of the array."
+    ]
+   ],
+   "report": "4adebf8373aad4a7",
+   "replay": "48551218715d588b"
+  },
+  "second-largest/code/5": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code starts second at a value that can also be in the array.",
+     "On input [0, 1], second is 0 at the end. That is also the value it starts with, so it prints -1, as if no second value was found."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     11,
+     "Your code starts second at a value that can also be in the array."
+    ]
+   ],
+   "report": "20133172df0022a0",
+   "replay": "5916085d13e5ea9e"
+  },
+  "second-largest/code/6": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code starts with a value that is not always replaced.",
+     "On input [1], second starts at 0 and never changes, so it prints 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     6,
+     "Your code starts with a value that is not always replaced."
+    ]
+   ],
+   "report": "ea6362c95b166d04",
+   "replay": "42ead76b66f51a24"
+  },
+  "second-largest/code/7": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code does not handle an array without a second value.",
+     "On input [1], it prints INT_MIN instead of -1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     6,
+     "Your code does not handle an array without a second value."
+    ]
+   ],
+   "report": "93ec80c29436bd8b",
+   "replay": "7724f8375b4076c7"
+  },
+  "second-largest/code/8": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code prints the largest element instead of the second largest.",
+     "On input [1, 2], it prints 2. Your logic prints 1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     9,
+     "Your code prints the largest element instead of the second largest."
+    ]
+   ],
+   "report": "4533c7f073093d80",
+   "replay": "cd30bf256c848b33"
+  },
+  "second-largest/code/9": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code makes a different decision from your logic's check.",
+     "On input [1, 2], a[i] < max is 2 < 1, which is false. In your logic, a[i] > max is true here."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     8,
+     "Your code makes a different decision from your logic's check."
+    ]
+   ],
+   "report": "4a710db6a7aa4374",
+   "replay": "5e9e8dfd46e80357"
+  },
+  "second-largest/thinking/0": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic loses the old largest value when a larger one comes.",
+     "On input [1, 2], max goes from 1 to 2, but 1 is not kept: second is INT_MIN."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     8,
+     "Your logic loses the old largest value when a larger one comes."
+    ]
+   ],
+   "report": "e104af93fb973740",
+   "replay": "f5477c46dc0aa1a0"
+  },
+  "second-largest/thinking/1": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic loses the old largest value when a larger one comes.",
+     "On input [1, 2], max goes from 1 to 2, but 1 is not kept: second is 2."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     8,
+     "Your logic loses the old largest value when a larger one comes."
+    ]
+   ],
+   "report": "b80b86d75afeae5a",
+   "replay": "148b1af96baf2d30"
+  },
+  "second-largest/thinking/2": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic counts a repeated largest value as the second largest.",
+     "On input [1, 1], it prints 1. The expected logic prints -1."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     7,
+     "Your logic counts a repeated largest value as the second largest."
+    ]
+   ],
+   "report": "8bb797d4fd58e5ae",
+   "replay": "30c06d27b19f1d8f"
+  },
+  "second-largest/thinking/3": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic never reads the first element.",
+     "On input [1, 2], the loop starts at index 1, so index 0 is never read. second starts at 0."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     5,
+     "Your logic never reads the first element."
+    ]
+   ],
+   "report": "3fccf65f4ef7c9bf",
+   "replay": "117f575e5e64f302"
+  },
+  "second-largest/thinking/4": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic starts second at a value that can also be in the array.",
+     "On input [0, 1], second is 0 at the end. That is also the value it starts with, so it prints -1, as if no second value was found."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     11,
+     "Your logic starts second at a value that can also be in the array."
+    ]
+   ],
+   "report": "e9c53a53472de980",
+   "replay": "9c7012921cfefbe9"
+  },
+  "second-largest/thinking/5": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic does not keep the same second value as the expected logic.",
+     "On input [2, 1], at index 1, second stays 2. The expected logic has 1 here."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     7,
+     "Your logic does not keep the same second value as the expected logic."
+    ]
+   ],
+   "report": "c4c3b5242e11b885",
+   "replay": "5f77506460347864"
+  },
+  "second-largest/both": {
+   "verdict": "both",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic loses the old largest value when a larger one comes.",
+     "On input [1, 2], max goes from 1 to 2, but 1 is not kept: second is INT_MIN."
+    ],
+    [
+     "implementation",
+     "Your code counts a repeated largest value as the second largest.",
+     "On input [1, 1], it prints 1. Your logic prints -1."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     8,
+     "Your logic loses the old largest value when a larger one comes."
+    ]
+   ],
+   "report": "70889f99dcb32c32",
+   "replay": "22f46c0d8e038004"
+  },
+  "binary-search/right": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "4c4bf489d80affbb",
+   "replay": "90d7f6d4dd1f69d9"
+  },
+  "binary-search/right/open end": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "740d27544bca28ed",
+   "replay": "d1240c58f556fd4a"
+  },
+  "binary-search/right/one by one": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "06c166cd16b8896e",
+   "replay": "2f96cd6b8bf3b403"
+  },
+  "binary-search/right/print and return": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "9f4e4524322e3ab8",
+   "replay": "a2bbeab09adeabba"
+  },
+  "binary-search/code/0": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code stops before every possible index has been checked.",
+     "On input [2] with target 2, low < high is 0 < 0, which is false, so the loop ends, but index 0 has not been looked at. 2 is there."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     9,
+     "Your code stops before every possible index has been checked."
+    ]
+   ],
+   "report": "6440c6b8a0935464",
+   "replay": "2e599140724a2959"
+  },
+  "binary-search/code/1": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code has a search range that stops getting smaller, so the loop never ends.",
+     "On input [2] with target 3, low stays 0 and high stays 0, and index 0 is looked at again and again."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     19,
+     "Your code has a search range that stops getting smaller, so the loop never ends."
+    ]
+   ],
+   "report": "706aaa89a28ce6b6",
+   "replay": "d8d2d7d285739f90"
+  },
+  "binary-search/code/2": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code has a search range that stops getting smaller, so the loop never ends.",
+     "On input [2] with target 1, low stays 0 and high stays 0, and index 0 is looked at again and again."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     19,
+     "Your code has a search range that stops getting smaller, so the loop never ends."
+    ]
+   ],
+   "report": "994ab980c70c9845",
+   "replay": "9e8a4871219878f3"
+  },
+  "binary-search/code/3": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code throws away the part of the array where the target is.",
+     "On input [2, 4] with target 4, high = mid - 1 sets the range to low 0 and high -1 after looking at index 0, but 4 is at index 1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     14,
+     "Your code throws away the part of the array where the target is."
+    ]
+   ],
+   "report": "6ac57074932ae7d9",
+   "replay": "e8b75c0797e82413"
+  },
+  "binary-search/code/4": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code starts with a range that leaves out part of the array.",
+     "On input [2] with target 2, the search starts with low at 1 and high at 0, but 2 is at index 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     9,
+     "Your code starts with a range that leaves out part of the array."
+    ]
+   ],
+   "report": "b09f6e180672b48e",
+   "replay": "5c322d2cc053ed62"
+  },
+  "binary-search/code/5": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code starts with a range that leaves out part of the array.",
+     "On input [2] with target 2, the search starts with low at 0 and high at -1, but 2 is at index 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     9,
+     "Your code starts with a range that leaves out part of the array."
+    ]
+   ],
+   "report": "fbce4745b6fe650e",
+   "replay": "9b897e7e2fdb9a83"
+  },
+  "binary-search/code/6": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code reads past the end of the array.",
+     "On input [2] with target 3, low <= high is 1 <= 1, which is true, so the loop goes on and reads index 1. The only index is 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     11,
+     "Your code reads past the end of the array."
+    ]
+   ],
+   "report": "bd69380d9217ec1b",
+   "replay": "4cbaa98bfdc39c2a"
+  },
+  "binary-search/code/7": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code prints the value that was found instead of its index.",
+     "On input [2] with target 2, it prints 2. Your logic prints 0."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     9,
+     "Your code prints the value that was found instead of its index."
+    ]
+   ],
+   "report": "ab848672e8778510",
+   "replay": "c8b17e54521aa1b3"
+  },
+  "binary-search/code/8": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code throws away the part of the array where the target is.",
+     "On input [2, 4] with target 4, low = mid + 2 sets the range to low 2 and high 1 after looking at index 0, but 4 is at index 1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     14,
+     "Your code throws away the part of the array where the target is."
+    ]
+   ],
+   "report": "434510e99f5b00f4",
+   "replay": "ad7d674463f4dab4"
+  },
+  "binary-search/code/9": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code prints 0 when the target is not in the array.",
+     "On input [2] with target 1, it prints 0. Your logic prints -1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     10,
+     "Your code prints 0 when the target is not in the array."
+    ]
+   ],
+   "report": "773976db242da886",
+   "replay": "cf1cf3abf1769f47"
+  },
+  "binary-search/thinking/0": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic stops before every possible index has been checked.",
+     "On input [2] with target 2, low < high is 0 < 0, which is false, so the loop ends, but index 0 has not been looked at. 2 is there."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     9,
+     "Your logic stops before every possible index has been checked."
+    ]
+   ],
+   "report": "78163e195e9240aa",
+   "replay": "81940dbb064cd3ad"
+  },
+  "binary-search/thinking/1": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic has a search range that stops getting smaller, so the loop never ends.",
+     "On input [2] with target 3, low stays 0 and high stays 0, and index 0 is looked at again and again."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     19,
+     "Your logic has a search range that stops getting smaller, so the loop never ends."
+    ]
+   ],
+   "report": "c67898a3ba2cd117",
+   "replay": "0a093344ea401630"
+  },
+  "binary-search/thinking/2": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic has a search range that stops getting smaller, so the loop never ends.",
+     "On input [2] with target 1, low stays 0 and high stays 0, and index 0 is looked at again and again."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     19,
+     "Your logic has a search range that stops getting smaller, so the loop never ends."
+    ]
+   ],
+   "report": "a751349e02d72784",
+   "replay": "65e7d427bafbb718"
+  },
+  "binary-search/thinking/3": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic throws away the part of the array where the target is.",
+     "On input [2, 4] with target 4, high = mid - 1 sets the range to low 0 and high -1 after looking at index 0, but 4 is at index 1."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     14,
+     "Your logic throws away the part of the array where the target is."
+    ]
+   ],
+   "report": "668c9ffbc18064f3",
+   "replay": "9177f3e82a3e0c97"
+  },
+  "binary-search/thinking/4": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic reads past the end of the array.",
+     "On input [2] with target 3, low <= high is 1 <= 1, which is true, so the loop goes on and reads index 1. The only index is 0."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     11,
+     "Your logic reads past the end of the array."
+    ]
+   ],
+   "report": "8b8a622ff7420e4f",
+   "replay": "88937203b8e77efc"
+  },
+  "binary-search/both": {
+   "verdict": "both",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic stops before every possible index has been checked.",
+     "On input [2] with target 2, low < high is 0 < 0, which is false, so the loop ends, but index 0 has not been looked at. 2 is there."
+    ],
+    [
+     "implementation",
+     "Your code has a search range that stops getting smaller, so the loop never ends.",
+     "On input [2] with target 1, low stays 0 and high stays 0, and index 0 is looked at again and again."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     9,
+     "Your logic stops before every possible index has been checked."
+    ]
+   ],
+   "report": "a6e9523796bfa835",
+   "replay": "714f91e6d53472e7"
+  },
+  "bubble-sort/right": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "8f886d04e1f2c695",
+   "replay": "7b12f6ac2b5fe703"
+  },
+  "bubble-sort/right/full inner loop": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "92afd60c33f8becc",
+   "replay": "6b0bc65e75f27f2f"
+  },
+  "bubble-sort/right/stops early": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "af257a6b163d4ccd",
+   "replay": "f669bf709e7c9959"
+  },
+  "bubble-sort/right/swaps equal values": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "f019f1668b9999e6",
+   "replay": "1f80a75411354562"
+  },
+  "bubble-sort/right/selection sort": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "ac6ded6f2c7b5222",
+   "replay": "9f571206d5415e6f"
+  },
+  "bubble-sort/right/bubbles to the left": {
+   "verdict": "correct",
+   "causes": [],
+   "playback": [],
+   "report": "1bb70d9a24c92e77",
+   "replay": "18340340f4705418"
+  },
+  "bubble-sort/code/0": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code never compares the final element.",
+     "On input [2, 1], index 1 is never compared with its neighbour. The inner loop ends when j < n - i - 2 is 0 < 0, which is false."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     30,
+     "Your code never compares the final element."
+    ]
+   ],
+   "report": "3a734e5c18b8e018",
+   "replay": "fb8316fe6eb433a9"
+  },
+  "bubble-sort/code/1": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code reads past the end of the array.",
+     "On input [1, 2], j < n - i is 1 < 2, which is true, so the loop goes on and reads index 2. The last index is 1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     8,
+     "Your code reads past the end of the array."
+    ]
+   ],
+   "report": "5dc7e93fd02a0ec1",
+   "replay": "78078d2c41a1022d"
+  },
+  "bubble-sort/code/2": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code never compares the first element.",
+     "On input [2, 1], index 0 is never compared with its neighbour."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     30,
+     "Your code never compares the first element."
+    ]
+   ],
+   "report": "3a1bf9e904c59824",
+   "replay": "1ba6d45937a7b789"
+  },
+  "bubble-sort/code/3": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code stops sorting too early.",
+     "On input [2, 1], it stops after 0 rounds because i < n - 2 is 0 < 0, which is false. The array is then [2, 1], which is not sorted."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     28,
+     "Your code stops sorting too early."
+    ]
+   ],
+   "report": "44863c5973180403",
+   "replay": "d6a75b4ddd442d8f"
+  },
+  "bubble-sort/code/4": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code stops sorting too early.",
+     "On input [2, 3, 1], it stops after 1 round because i < 1 is 1 < 1, which is false. The array is then [2, 1, 3], which is not sorted."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     24,
+     "Your code stops sorting too early."
+    ]
+   ],
+   "report": "fac4ae69008f9060",
+   "replay": "8d0df06b22d0f8a4"
+  },
+  "bubble-sort/code/5": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code sorts from largest to smallest.",
+     "On input [1, 2], it prints 2, 1. Your logic prints 1, 2."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     11,
+     "Your code sorts from largest to smallest."
+    ]
+   ],
+   "report": "74111de1249f5aaf",
+   "replay": "38ce53d6a6a5a5d1"
+  },
+  "bubble-sort/code/6": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code loses a value when it swaps.",
+     "On input [2, 1], a[j] = a[j + 1] puts 1 at index 0, where 2 was. At the end, 2 is missing."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     11,
+     "Your code loses a value when it swaps."
+    ]
+   ],
+   "report": "6f397b3c36ee5dbc",
+   "replay": "6eb05cfd3fcb782c"
+  },
+  "bubble-sort/code/7": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code prints fewer numbers than the array has.",
+     "On input [1], it prints no number, but the array has 1."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     9,
+     "Your code prints fewer numbers than the array has."
+    ]
+   ],
+   "report": "e9b09931b9e25cd8",
+   "replay": "640cb58861c842dc"
+  },
+  "bubble-sort/code/8": {
+   "verdict": "implementation",
+   "causes": [
+    [
+     "implementation",
+     "Your code loses a value when it swaps.",
+     "On input [2, 1], a[j] = a[j + 1] puts 1 at index 0, where 2 was. At the end, 2 is missing."
+    ]
+   ],
+   "playback": [
+    [
+     "implementation",
+     11,
+     "Your code loses a value when it swaps."
+    ]
+   ],
+   "report": "ee8fa353e2170b8d",
+   "replay": "56c08f9d094dd456"
+  },
+  "bubble-sort/thinking/0": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic reads past the end of the array.",
+     "On input [1, 2], j < n - i is 1 < 2, which is true, so the loop goes on and reads index 2. The last index is 1."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     8,
+     "Your logic reads past the end of the array."
+    ]
+   ],
+   "report": "c096ca655f97677c",
+   "replay": "b139880c1317ad84"
+  },
+  "bubble-sort/thinking/1": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic stops sorting too early.",
+     "On input [2, 3, 1], it stops after 1 round because i < 1 is 1 < 1, which is false. The array is then [2, 1, 3], which is not sorted."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     24,
+     "Your logic stops sorting too early."
+    ]
+   ],
+   "report": "4040298914e6c3cb",
+   "replay": "f691edf5045aa595"
+  },
+  "bubble-sort/thinking/2": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic loses a value when it swaps.",
+     "On input [2, 1], a[j] = a[j + 1] puts 1 at index 0, where 2 was. At the end, 2 is missing."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     11,
+     "Your logic loses a value when it swaps."
+    ]
+   ],
+   "report": "5bd7418f07f07b08",
+   "replay": "2b59cb4863e2f9d0"
+  },
+  "bubble-sort/thinking/3": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic sorts from largest to smallest.",
+     "On input [1, 2], it prints 2, 1. The expected logic prints 1, 2."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     11,
+     "Your logic sorts from largest to smallest."
+    ]
+   ],
+   "report": "5d937be14c7b0bba",
+   "replay": "531b73ae9dd323d3"
+  },
+  "bubble-sort/thinking/4": {
+   "verdict": "explanation_differs",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic never compares the final element.",
+     "On input [2, 1], index 1 is never compared with its neighbour. The inner loop ends when j < n - i - 2 is 0 < 0, which is false."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     22,
+     "Your logic never compares the final element."
+    ]
+   ],
+   "report": "1b5c0af549801453",
+   "replay": "a53c868987e338a5"
+  },
+  "bubble-sort/both": {
+   "verdict": "both",
+   "causes": [
+    [
+     "conceptual",
+     "Your logic reads past the end of the array.",
+     "On input [1, 2], j < n - i is 1 < 2, which is true, so the loop goes on and reads index 2. The last index is 1."
+    ],
+    [
+     "implementation",
+     "Your code never compares the first element.",
+     "On input [2, 1], index 0 is never compared with its neighbour."
+    ]
+   ],
+   "playback": [
+    [
+     "conceptual",
+     10,
+     "Your logic reads past the end of the array."
+    ]
+   ],
+   "report": "008ba47ecd9913b0",
+   "replay": "ef4a424280ce3560"
+  }
+ }
+}

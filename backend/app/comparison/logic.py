@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..problems import Shape
+from .registry import engine_of
 
 _ASSIGNS = re.compile(r"[A-Za-z_]\w*\s*=(?!=)")
 _OUTPUT = re.compile(r"(?:print|return)\b\s*(.+)")
@@ -26,7 +27,7 @@ class LogicError(Exception):
 
 
 @dataclass
-class _Writer:
+class Writer:
     """Builds the program and remembers which line holds each step."""
 
     steps: Steps
@@ -114,23 +115,24 @@ def assumptions(steps: Steps, shape: Shape = "scan") -> list[str]:
         change = "goes down" if _counts_down(steps, start, condition) else "goes up"
         return f"{_loop_variable(steps[start])} {change} by 1 after each round."
 
-    if shape == "halving":
-        return ["The search ends as soon as the target is found."]
-    if shape == "sort":
-        return [
-            direction("outer_start", "outer_condition"),
-            direction("inner_start", "inner_condition"),
-        ]
-    rules = [direction("loop_start", "loop_end_condition")]
-    if shape == "two_best":
-        first = steps["second_start"].split("=", 1)[-1].strip()
-        rules.append("The second check is made only when the first one is false.")
-        rules.append(
-            "There is no second value if second is equal to max at the end."
-            if _uses_array(first)
-            else f"There is no second value if second is still {first} at the end."
-        )
-    return rules
+    pairs = [("loop_start", "loop_end_condition"), ("outer_start", "outer_condition"),
+             ("inner_start", "inner_condition")]  # fmt: skip
+    loops = [direction(*pair) for pair in pairs if set(pair) <= steps.keys()]
+    return loops + engine_of(shape).assumptions(steps)
+
+
+def two_best_assumptions(steps: Steps) -> list[str]:
+    first = steps["second_start"].split("=", 1)[-1].strip()
+    return [
+        "The second check is made only when the first one is false.",
+        "There is no second value if second is equal to max at the end."
+        if _uses_array(first)
+        else f"There is no second value if second is still {first} at the end.",
+    ]
+
+
+def halving_assumptions(steps: Steps) -> list[str]:
+    return ["The search ends as soon as the target is found."]
 
 
 def write_program(steps: Steps, shape: Shape = "scan") -> tuple[str, dict[str, int]]:
@@ -139,14 +141,8 @@ def write_program(steps: Steps, shape: Shape = "scan") -> tuple[str, dict[str, i
     for name, text in clean.items():
         if not text or any(char in text for char in ";{}\n"):
             raise LogicError(name)
-    writer = _Writer(clean)
-    {
-        "scan": _scan,
-        "find": _find,
-        "two_best": _two_best,
-        "halving": _halving,
-        "sort": _sort,
-    }[shape](writer)
+    writer = Writer(clean)
+    engine_of(shape).write(writer)
     return "\n".join(writer.text), writer.lines
 
 
@@ -154,20 +150,24 @@ def write_c(steps: Steps, shape: Shape = "scan") -> str:
     return write_program(steps, shape)[0]
 
 
-def _scan(w: _Writer) -> None:
+def write_scan(w: Writer) -> None:
+    """One loop that changes the answer. Without a check, it does so for every element."""
     start = w.start("initialisation")
     w.start("loop_start")
     if not _OUTPUT.fullmatch(w.steps["output"]):
         raise LogicError("output")
     w.add(f"int {start};", "initialisation")
     w.loop("loop_start", "loop_end_condition")
-    w.add(f"    if ({w.steps['comparison']})", "comparison")
-    w.add(f"        {w.steps['update']};", "update")
+    if "comparison" in w.steps:
+        w.add(f"    if ({w.steps['comparison']})", "comparison")
+        w.add(f"        {w.steps['update']};", "update")
+    else:
+        w.add(f"    {w.steps['update']};", "update")
     w.add("}")
     w.add(f'printf("%d", {w.value("output")});', "output")
 
 
-def _find(w: _Writer) -> None:
+def write_find(w: Writer) -> None:
     stops = w.steps["after_match"]
     if stops not in ("stop", "continue"):
         raise LogicError("after_match")
@@ -201,7 +201,7 @@ def _find(w: _Writer) -> None:
         w.add('printf("%d", pos);')
 
 
-def _two_best(w: _Writer) -> None:
+def write_two_best(w: Writer) -> None:
     second = w.start("second_start")
     first = second.split("=", 1)[1].strip()
     name = _loop_variable(second)
@@ -221,7 +221,7 @@ def _two_best(w: _Writer) -> None:
     w.add(f'    printf("%d", {w.value("output")});', "output")
 
 
-def _halving(w: _Writer) -> None:
+def write_halving(w: Writer) -> None:
     middle = w.start("middle")
     w.add(f"int {w.start('low_start')};", "low_start")
     w.add(f"int {w.start('high_start')};", "high_start")
@@ -241,7 +241,7 @@ def _halving(w: _Writer) -> None:
     w.add('printf("%d", pos);')
 
 
-def _sort(w: _Writer) -> None:
+def write_sort(w: Writer) -> None:
     early = w.steps.get("early_stop")
     if early not in (None, "stop"):
         raise LogicError("early_stop")

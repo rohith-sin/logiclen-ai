@@ -1,5 +1,6 @@
 """Typical solutions for each problem: the reference steps with changes, and C code."""
 
+import array_cases
 from app.comparison.reference import REFERENCES
 from app.problems import PROBLEMS
 from app.schemas import IntendedAlgorithm, Step
@@ -195,3 +196,9 @@ WRONG_THINKING: dict[str, list[tuple[dict, str, list[str]]]] = {
         ({"inner_condition": "j < n - i - 2"}, "never compares the final element", ["inner_condition"]),
     ],
 }  # fmt: skip
+
+# The problems added later have their own file. Every test runs on all of them.
+CODE |= array_cases.CODE
+RIGHT |= array_cases.RIGHT
+WRONG_CODE |= array_cases.WRONG_CODE
+WRONG_THINKING |= array_cases.WRONG_THINKING

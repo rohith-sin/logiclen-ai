@@ -13,32 +13,11 @@ from sarvamai import SarvamAI
 
 from .comparison.report import Finding
 from .errors import ServiceError, sarvam_errors
+from .families import FAMILIES
 from .problems import Problem, Shape
 from .schemas import IntendedAlgorithm
 
-IdeaId = Literal[
-    "loop_end",
-    "counts_from_one",
-    "fixed_start",
-    "direction",
-    "index_or_value",
-    "no_check",
-    "assign_or_compare",
-    "inside_or_after",
-    "first_is_enough",
-    "slip",
-    "keeps_looking",
-    "one_miss",
-    "old_best",
-    "equal_counts",
-    "one_left",
-    "middle_again",
-    "wrong_half",
-    "one_round",
-    "overwrites",
-    "sort_direction",
-    "neighbour",
-]
+IdeaId = str
 
 
 @dataclass(frozen=True)
@@ -47,7 +26,8 @@ class Idea:
     title: str
     thought: str  # shown to the student, always as a possibility
     question: str  # leads the student to look again, without giving the fix
-    shapes: tuple[Shape, ...] = ("scan", "find", "two_best", "halving", "sort")
+    # The families it can belong to. A problem can name its own list instead, see `ideas_for`.
+    shapes: tuple[Shape, ...] = tuple(FAMILIES)
 
 
 IDEAS: dict[IdeaId, Idea] = {
@@ -57,7 +37,7 @@ IDEAS: dict[IdeaId, Idea] = {
         "Where the loop ends",
         "`i < n`, `i <= n - 1` and `i < n - 1` look alike, but they do not all stop at the same place.",
         "What is the last value of `i` that your loop uses?",
-        ("scan", "find", "two_best", "sort"),
+        ("scan", "collect", "find", "two_best", "sort"),
     ),
     "counts_from_one": Idea(
         "Thinks array positions start at 1, so index 0 is left out or index n is treated as "
@@ -201,7 +181,128 @@ IDEAS: dict[IdeaId, Idea] = {
         "For the last value of `j`, which index is `j + 1`?",
         ("sort",),
     ),
+    # A loop that builds up a total or a count.
+    "wrong_start": Idea(
+        "Starts the total or the count at a number such as 1, or at the first element, although "
+        "that is then counted as well.",
+        "What the total starts with",
+        "You may be starting with something that is already counted, or that was never there.",
+        "What should your program print if the loop never ran?",
+        ("collect",),
+    ),
+    "replaces_total": Idea(
+        "Stores the new value in the total instead of adding to it, so the earlier elements are "
+        "forgotten.",
+        "Replacing or adding",
+        "An assignment replaces the old value. Nothing is added by itself.",
+        "After the second element, where is the first one?",
+        ("collect",),
+    ),
+    "count_or_sum": Idea(
+        "Mixes up counting elements with adding up their values.",
+        "Counting and adding up",
+        "How many there are and how much they add up to are two different questions.",
+        "For the array 4, 6, which number do you want to print?",
+        ("collect",),
+    ),
+    # Named by single problems.
+    "no_start": Idea(
+        "Thinks a new variable in C holds 0 or is empty until something is stored in it.",
+        "A variable without a value",
+        "You may be expecting a new variable to start at 0 by itself. In C it does not.",
+        "What does your variable hold before the first round?",
+        (),
+    ),
+    "leaves_early": Idea(
+        "Leaves the loop after the first element that passes the check, although later elements "
+        "matter too.",
+        "Stopping too soon",
+        "You may be ending the work at the first element that passes your check.",
+        "Could a later element still change the answer?",
+        (),
+    ),
+    "extra_rule": Idea(
+        "Thinks some elements, such as negative numbers or zeros, do not belong in the total.",
+        "Which elements count",
+        "You may be leaving out elements that the problem did not leave out.",
+        "Which elements does the problem ask you to use?",
+        (),
+    ),
+    "remainder": Idea(
+        "Is unsure what the remainder of a division by 2 says about a number, or mixes up "
+        "remainder and division.",
+        "What a remainder says",
+        "The `%` operator gives what is left over after a division. The `/` operator does not.",
+        "What is left over when 6 is divided by 2, and when 7 is?",
+        (),
+    ),
+    "no_condition": Idea(
+        "Counts without checking whether the element should be counted.",
+        "Counting without a check",
+        "You may be counting every element that the loop visits.",
+        "For which elements does your count change?",
+        (),
+    ),
+    "one_is_enough": Idea(
+        "Thinks the work is done at the first match, so later matches are not counted.",
+        "Only the first match",
+        "You may be thinking of a search, which can end at the first match.",
+        "What happens to a second match?",
+        (),
+    ),
+    "position_or_count": Idea(
+        "Mixes up where the target is with how often it appears.",
+        "Position and count",
+        "Where a value is and how often it appears are two different answers.",
+        "Does your variable say where, or how many?",
+        (),
+    ),
+    "first_or_last": Idea(
+        "Ends the search at the first match, or never replaces an earlier match, although a later "
+        "one may follow.",
+        "The first match or the last",
+        "You may be treating the first match that your loop meets as the answer.",
+        "Which match does your loop meet first, and which one does it keep?",
+        (),
+    ),
+    "which_way": Idea(
+        "Mixes up what the first match means when the array is read from the right and when it is "
+        "read from the left.",
+        "Reading from the left or the right",
+        "What the first match means depends on where your loop starts.",
+        "In which direction does your loop go through the array?",
+        (),
+    ),
+    "small_start": Idea(
+        "Thinks 0 (or another fixed number) is always a safe starting value, and forgets arrays "
+        "where every element is above it.",
+        "A fixed starting value",
+        "You may be expecting the starting value to be replaced every time.",
+        "Can you think of an array where the starting value is never replaced?",
+        (),
+    ),
+    "small_direction": Idea(
+        "Mixes up which comparison finds the smallest element, so larger elements win.",
+        "Direction of the comparison",
+        "You may have read the comparison the other way round.",
+        "When the condition is true, which of the two values is bigger?",
+        (),
+    ),
+    "small_no_check": Idea(
+        "Replaces the answer without checking whether the new element is really better.",
+        "Replacing without checking",
+        "You may be expecting the best value to stay by itself.",
+        "What happens to the old answer when a larger element comes next?",
+        (),
+    ),
 }
+
+
+def ideas_for(problem: Problem) -> dict[str, Idea]:
+    if problem.ideas is not None:
+        return {name: IDEAS[name] for name in problem.ideas}
+    return {name: idea for name, idea in IDEAS.items() if problem.shape in idea.shapes}
+
 
 # Prism's probabilities are calibrated, so they can be used as they are.
 LIKELY = 0.75  # one idea stands out
@@ -281,9 +382,8 @@ class Classifier:
                 },
                 "criteria": {
                     name: idea.criterion
-                    for name, idea in IDEAS.items()
-                    if problem.shape in idea.shapes
-                    and not (thinking and name == "slip")  # nothing was typed wrongly
+                    for name, idea in ideas_for(problem).items()
+                    if not (thinking and name == "slip")  # nothing was typed wrongly
                 },
             }
         with sarvam_errors("classification"):

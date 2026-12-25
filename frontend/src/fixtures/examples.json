@@ -233,5 +233,195 @@
       },
       "ambiguities": []
     }
+  },
+  "smallest-element": {
+    "explanation": "min ni a[0] tho start chestanu. Index 1 nundi i < n varaku velli, a[i] min kanna chinna ga unte min = a[i] chestanu. Chivariki min print chestanu.",
+    "code": "int min = a[0];\nfor (int i = 1; i < n - 1; i++)\n{\n    if (a[i] < min)\n        min = a[i];\n}\nprintf(\"%d\", min);\n",
+    "savedLogic": {
+      "initialisation": {
+        "evidence": "min ni a[0] tho start chestanu",
+        "status": "stated",
+        "expression": "min = a[0]"
+      },
+      "loop_start": {
+        "evidence": "Index 1 nundi",
+        "status": "stated",
+        "expression": "i = 1"
+      },
+      "loop_end_condition": {
+        "evidence": "i < n varaku",
+        "status": "stated",
+        "expression": "i < n"
+      },
+      "comparison": {
+        "evidence": "a[i] min kanna chinna ga unte",
+        "status": "stated",
+        "expression": "a[i] < min"
+      },
+      "update": {
+        "evidence": "min = a[i] chestanu",
+        "status": "stated",
+        "expression": "min = a[i]"
+      },
+      "output": {
+        "evidence": "Chivariki min print chestanu",
+        "status": "stated",
+        "expression": "print(min)"
+      },
+      "ambiguities": []
+    },
+    "writtenByHand": true
+  },
+  "sum-of-array": {
+    "explanation": "sum ni 0 tho start chestanu. Index 0 nundi i < n varaku velli, prathi sari sum ki a[i] add chestanu. Chivariki sum print chestanu.",
+    "code": "int sum = 0;\nfor (int i = 0; i < n; i++)\n{\n    sum = a[i];\n}\nprintf(\"%d\", sum);\n",
+    "savedLogic": {
+      "initialisation": {
+        "evidence": "sum ni 0 tho start chestanu",
+        "status": "stated",
+        "expression": "sum = 0"
+      },
+      "loop_start": {
+        "evidence": "Index 0 nundi",
+        "status": "stated",
+        "expression": "i = 0"
+      },
+      "loop_end_condition": {
+        "evidence": "i < n varaku",
+        "status": "stated",
+        "expression": "i < n"
+      },
+      "comparison": {
+        "evidence": null,
+        "status": "missing",
+        "expression": null
+      },
+      "update": {
+        "evidence": "sum ki a[i] add chestanu",
+        "status": "stated",
+        "expression": "sum = sum + a[i]"
+      },
+      "output": {
+        "evidence": "Chivariki sum print chestanu",
+        "status": "stated",
+        "expression": "print(sum)"
+      },
+      "ambiguities": []
+    },
+    "writtenByHand": true
+  },
+  "count-even": {
+    "explanation": "count ni 0 tho start chestanu. Index 0 nundi i < n varaku velli, a[i] ni 2 tho divide chesthe remainder 0 vaste count ni okati penchutanu. Chivariki count print chestanu.",
+    "code": "int count = 0;\nfor (int i = 0; i < n; i++)\n{\n    if (a[i] % 2 == 1)\n        count++;\n}\nprintf(\"%d\", count);\n",
+    "savedLogic": {
+      "initialisation": {
+        "evidence": "count ni 0 tho start chestanu",
+        "status": "stated",
+        "expression": "count = 0"
+      },
+      "loop_start": {
+        "evidence": "Index 0 nundi",
+        "status": "stated",
+        "expression": "i = 0"
+      },
+      "loop_end_condition": {
+        "evidence": "i < n varaku",
+        "status": "stated",
+        "expression": "i < n"
+      },
+      "comparison": {
+        "evidence": "a[i] ni 2 tho divide chesthe remainder 0 vaste",
+        "status": "stated",
+        "expression": "a[i] % 2 == 0"
+      },
+      "update": {
+        "evidence": "count ni okati penchutanu",
+        "status": "stated",
+        "expression": "count = count + 1"
+      },
+      "output": {
+        "evidence": "Chivariki count print chestanu",
+        "status": "stated",
+        "expression": "print(count)"
+      },
+      "ambiguities": []
+    },
+    "writtenByHand": true
+  },
+  "count-occurrences": {
+    "explanation": "count = 0 tho start chestanu. Index 0 nundi i < n varaku velli, a[i] target ki equal ayithe count ni okati penchutanu. Loop ayyaka count print chestanu.",
+    "code": "int count = 0;\nfor (int i = 0; i < n; i++)\n{\n    if (a[i] == target)\n    {\n        count++;\n        break;\n    }\n}\nprintf(\"%d\", count);\n",
+    "savedLogic": {
+      "initialisation": {
+        "evidence": "count = 0 tho start chestanu",
+        "status": "stated",
+        "expression": "count = 0"
+      },
+      "loop_start": {
+        "evidence": "Index 0 nundi",
+        "status": "stated",
+        "expression": "i = 0"
+      },
+      "loop_end_condition": {
+        "evidence": "i < n varaku",
+        "status": "stated",
+        "expression": "i < n"
+      },
+      "comparison": {
+        "evidence": "a[i] target ki equal ayithe",
+        "status": "stated",
+        "expression": "a[i] == target"
+      },
+      "update": {
+        "evidence": "count ni okati penchutanu",
+        "status": "stated",
+        "expression": "count = count + 1"
+      },
+      "output": {
+        "evidence": "Loop ayyaka count print chestanu",
+        "status": "stated",
+        "expression": "print(count)"
+      },
+      "ambiguities": []
+    },
+    "writtenByHand": true
+  },
+  "last-occurrence": {
+    "explanation": "pos ni -1 tho start chestanu. Index 0 nundi i < n varaku velli, a[i] target ki equal ayithe pos = i chesi, chivari varaku continue chestanu. Loop ayyaka pos print chestanu.",
+    "code": "int pos = -1;\nfor (int i = 0; i < n; i++)\n{\n    if (a[i] == target)\n    {\n        pos = i;\n        break;\n    }\n}\nprintf(\"%d\", pos);\n",
+    "savedLogic": {
+      "loop_start": {
+        "evidence": "Index 0 nundi",
+        "status": "stated",
+        "expression": "i = 0"
+      },
+      "loop_end_condition": {
+        "evidence": "i < n varaku",
+        "status": "stated",
+        "expression": "i < n"
+      },
+      "comparison": {
+        "evidence": "a[i] target ki equal ayithe",
+        "status": "stated",
+        "expression": "a[i] == target"
+      },
+      "update": {
+        "evidence": "pos = i chesi",
+        "status": "stated",
+        "expression": "pos = i"
+      },
+      "after_match": {
+        "evidence": "chivari varaku continue chestanu",
+        "status": "stated",
+        "expression": "continue"
+      },
+      "not_found": {
+        "evidence": "pos ni -1 tho start chestanu",
+        "status": "stated",
+        "expression": "pos = -1"
+      },
+      "ambiguities": []
+    },
+    "writtenByHand": true
   }
 }

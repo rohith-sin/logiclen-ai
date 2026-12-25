@@ -6,6 +6,7 @@ import re
 import pytest
 from conftest import FakeSarvam
 from fastapi.testclient import TestClient
+import array_cases
 from problem_cases import CODE, RIGHT, WRONG_CODE, WRONG_THINKING, logic, problem
 
 from app import intent_steps
@@ -27,6 +28,7 @@ TRUTH = {
     "second-largest": lambda v: [sorted(set(v["a"]))[-2] if len(set(v["a"])) > 1 else -1],
     "bubble-sort": lambda v: sorted(v["a"]),
 }
+TRUTH |= array_cases.TRUTH
 
 
 def each(cases):

@@ -6,10 +6,9 @@ from functools import lru_cache
 from itertools import permutations, product
 
 from ..problems import INT_MAX, INT_MIN, Problem
+from .registry import Values, engine_of, known_of
 
 _SMALL = (1, 2, 3, 0, -1, -2, -3)
-
-Values = dict[str, int | list[int]]
 
 
 def _simplicity(values: tuple[int, ...]) -> tuple:
@@ -92,17 +91,42 @@ def _to_sort(max_length: int) -> tuple[tuple[int, ...], ...]:
     return tuple(arrays)
 
 
+def _array_of(problem: Problem):
+    return next(spec for spec in problem.inputs if spec.kind == "array")
+
+
+def _allowed(problem: Problem, arrays) -> Iterator[Values]:
+    spec = _array_of(problem)
+    for values in arrays(spec.max_length):
+        if all(spec.smallest <= value <= spec.largest for value in values):
+            yield {spec.name: list(values)}
+
+
+def any_arrays(problem: Problem) -> Iterator[Values]:
+    return _allowed(problem, _arrays)
+
+
+def arrays_to_sort(problem: Problem) -> Iterator[Values]:
+    return _allowed(problem, _to_sort)
+
+
+def _targets(problem: Problem, make) -> Iterator[Values]:
+    spec = _array_of(problem)
+    for values, target in make(spec.max_length):
+        yield {spec.name: list(values), "target": target}
+
+
+def arrays_with_targets(problem: Problem) -> Iterator[Values]:
+    return _targets(problem, _with_targets)
+
+
+def sorted_with_targets(problem: Problem) -> Iterator[Values]:
+    return _targets(problem, _sorted_with_targets)
+
+
 def test_inputs(problem: Problem) -> Iterator[Values]:
-    array = next(spec for spec in problem.inputs if spec.kind == "array")
-    if problem.shape in ("find", "halving"):
-        make = _with_targets if problem.shape == "find" else _sorted_with_targets
-        for values, target in make(array.max_length):
-            yield {array.name: list(values), "target": target}
-        return
-    arrays = _to_sort if problem.shape == "sort" else _arrays
-    for values in arrays(array.max_length):
-        if all(array.smallest <= value <= array.largest for value in values):
-            yield {array.name: list(values)}
+    known = known_of(problem)
+    return ((known and known.inputs) or engine_of(problem.shape).inputs)(problem)
 
 
 test_inputs.__test__ = False  # stops pytest from collecting it

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from ..execution.trace import Condition, Step
 from .divergence import Trace
+from .registry import Known
 from .report import Area, Divergence, Explanation
 
 SUBJECT = {"expected": "The expected logic", "intended": "Your logic", "code": "Your code"}
@@ -51,8 +52,12 @@ FAILS_WHEN: list[tuple[str, Callable[[Array], bool]]] = [
 
 
 def _text(values: dict) -> str:
-    target = f" with target {values['target']}" if "target" in values else ""
-    return f"[{', '.join(map(str, values['a']))}]{target}"
+    """Such as "[3, 1] with target 3", or "n = 5" for a problem about plain numbers."""
+    arrays = [f"[{', '.join(map(str, v))}]" for v in values.values() if isinstance(v, list)]
+    numbers = {name: v for name, v in values.items() if not isinstance(v, list)}
+    if not arrays:
+        return ", ".join(f"{name} = {v}" for name, v in numbers.items())
+    return " with ".join([*arrays, *(f"{name} {v}" for name, v in numbers.items())])
 
 
 def _values(condition: Condition) -> str:
@@ -107,7 +112,11 @@ def _first_setter(trace: Trace) -> Step | None:
 class Explainer:
     """For one loop over one array. Other kinds of algorithm build on it in causes.py."""
 
-    fails_when = [(text, lambda v, holds=holds: holds(v["a"])) for text, holds in FAILS_WHEN]
+    fails_when = [
+        (text, lambda v, holds=holds: "a" in v and holds(v["a"])) for text, holds in FAILS_WHEN
+    ]
+    # Results that name a mistake when they came out on every tested input.
+    patterns: list[tuple[str, Callable[[dict], list[int]]]] = []
 
     def __init__(
         self,
@@ -117,16 +126,22 @@ class Explainer:
         values: dict,
         outcomes: list[Outcome],
         probe: Callable[[dict], tuple[Trace, Trace]],
+        known: Known | None = None,
     ):
+        self.known = known
+        if known:
+            self.patterns, self.fails_when = known.patterns, known.fails_when
         self.baseline, self.other, self.split = baseline, other, split
-        self.values, self.array = values, values["a"]
+        self.values, self.array = values, values.get(baseline.array, [])
         self.outcomes, self._probe = outcomes, probe
         self.us, self.them = baseline.version, other.version
         self.us_text = SUBJECT[self.us][0].lower() + SUBJECT[self.us][1:]
         self.Them, self.on = SUBJECT[other.version], f"On input {_text(values)}"
 
     def probe(self, array: Array) -> tuple[Trace, Trace]:
-        return self._probe({"a": array})
+        """Runs both on another array. A target is then never in it, so nothing stops early."""
+        target = {"target": max(array) + 1} if "target" in self.values else {}
+        return self._probe({"a": array, **target})
 
     def find_cause(self):
         """The cause, the example and the step to point at, or None if nothing is certain."""
@@ -135,7 +150,20 @@ class Explainer:
             parts = self._skipped()
         if not parts and self.split.kind == "different_answer":
             parts = self._answer()
-        return parts or self._start()
+        return parts or self._start() or self._known_result()
+
+    def _known_result(self):
+        """A typical wrong result whose cause was not found in the steps."""
+        if not self.known or not (text := self.pattern()):
+            return None
+        prints = [s for s in self.other.result.steps if s.operation == "output"]
+        shown = ", ".join(map(str, self.other.result.printed_values)) or "no number"
+        right = ", ".join(map(str, self.baseline.result.printed_values)) or "no number"
+        return (
+            f"{self.Them} {text}.",
+            f"{self.on}, it prints {shown}. {SUBJECT[self.us]} prints {right}.",
+            prints[-1] if prints else None,
+        )
 
     def explain(self) -> Explanation:
         parts = self._error() if self.other.result.runtime_error else self.find_cause()
@@ -155,6 +183,8 @@ class Explainer:
         error = trace.result.runtime_error
         if error and error.code in ("index_out_of_bounds", "step_limit"):
             return "loop"
+        if error and error.code == "uninitialised_variable" and self.known:
+            return "start"
         if not step:
             names = {"not_checked": "loop", "output": "output"}
             return names.get(self.split.kind, "other")
@@ -177,12 +207,12 @@ class Explainer:
 
     def _scope(self) -> str:
         """On which of the tested inputs the results differed."""
-        failed = [o.array for o in self.outcomes if o.other != o.baseline]
+        failed = sum(o.other != o.baseline for o in self.outcomes)
         total = len(self.outcomes)
-        count = "all" if len(failed) == total else f"{len(failed)} of the"
+        count = "all" if failed == total else f"{failed} of the"
         count = f"{self.Them} and {self.us_text} differed on {count} {total} tested inputs"
         for text, holds in self.fails_when:
-            if len(failed) >= MIN_CASES and all(
+            if failed >= MIN_CASES and all(
                 holds(o.values) == (o.other != o.baseline) for o in self.outcomes
             ):
                 return f"{count}: exactly those where {text}."
@@ -205,6 +235,13 @@ class Explainer:
                     last_check,
                 )
             return f"{self.Them} did not finish.", f"{self.on}: {error.message}", steps[-1]
+        if error.code == "uninitialised_variable" and self.known:
+            name = error.message.split(" is used")[0]
+            return (
+                f"{self.Them} uses {name} before giving it a value.",
+                f"{self.on}: {error.message}",
+                steps[-1],
+            )
         failing = next(
             (s for s in reversed(steps) if any(x.access == "invalid" for x in s.active_indices)),
             None,
@@ -441,7 +478,17 @@ class Explainer:
             )
         return None
 
+    def pattern(self) -> str | None:
+        if len(self.outcomes) < 50:
+            return None
+        for text, value in self.patterns:
+            if all(not o.other[0] and list(o.other[1:]) == value(o.values) for o in self.outcomes):
+                return text
+        return None
+
     def _always_prints(self) -> str | None:
+        if self.known:
+            return f"{self.Them} {text}." if (text := self.pattern()) else None
         shown = [(o.array, o.right, o.other) for o in self.outcomes]
         if len(shown) < 50 or any(other[0] or len(other) != 2 for _, _, other in shown):
             return None

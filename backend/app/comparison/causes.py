@@ -4,11 +4,12 @@ As in explain.py, a general cause is stated only if it holds on every tested inp
 several other arrays. Everything else describes the one input on screen.
 """
 
+import re
 from collections import Counter
 from collections.abc import Callable
 
 from ..execution.trace import Step
-from ..problems import INT_MIN, Shape
+from ..problems import INT_MIN
 from .divergence import Trace
 from .explain import (
     MIN_CASES,
@@ -16,10 +17,14 @@ from .explain import (
     SUBJECT,
     Explainer,
     Outcome,
+    _first_setter,
+    _round,
+    _setter,
     _values,
     loop_checks,
 )
-from .report import Divergence, Explanation
+from .registry import Known, engine_of
+from .report import Area, Divergence, Explanation
 
 Parts = tuple[str, str, Step | None]
 
@@ -92,16 +97,6 @@ SORT_PATTERNS: list[tuple[str, Callable[[dict], list[int]]]] = [
 
 
 class _WithPatterns(Explainer):
-    patterns: list[tuple[str, Callable[[dict], list[int]]]] = []
-
-    def pattern(self) -> str | None:
-        if len(self.outcomes) < 50:
-            return None
-        for text, value in self.patterns:
-            if all(not o.other[0] and list(o.other[1:]) == value(o.values) for o in self.outcomes):
-                return text
-        return None
-
     def prints(self) -> str:
         return ", ".join(map(str, self.other.result.printed_values)) or "no number"
 
@@ -180,7 +175,163 @@ class _WithPatterns(Explainer):
         return None
 
 
-class _Find(_WithPatterns):
+class CollectExplainer(_WithPatterns):
+    """For a loop that builds up a total or a count."""
+
+    def find_cause(self) -> Parts | None:
+        return (
+            self._assigns_instead()
+            or self._never_reads()
+            or self._wrong_start()
+            or super().find_cause()
+        )
+
+    def _area(self, step: Step | None) -> Area:
+        return "update" if step and step.operation == "evaluate" else super()._area(step)
+
+    def _assigns_instead(self) -> Parts | None:
+        found = self.assigns_in_condition()
+        # "(x = a[i]) > 0" also assigns, but it does compare.
+        return found if found and not found[2].condition.comparisons else None
+
+    def _wrong_start(self) -> Parts | None:
+        """The loop does the same work, but on top of another starting value."""
+        mine, theirs = _first_setter(self.baseline), _first_setter(self.other)
+        if not mine or not theirs or mine.loops or theirs.loops:
+            return None
+        ours, value = self.baseline.answer_at(mine), self.other.answer_at(theirs)
+        results = [t.result.printed_values for t in (self.baseline, self.other)]
+        if ours is None or value is None or ours == value or [len(r) for r in results] != [1, 1]:
+            return None
+        gap = value - ours
+        if results[1][0] - results[0][0] != gap:
+            return None
+        always = all(
+            not o.other[0] and len(o.other) == len(o.baseline) == 2
+            and o.other[1] - o.baseline[1] == gap for o in self.outcomes
+        )  # fmt: skip
+        name = self.other.answer
+        if always and len(self.outcomes) >= 50:
+            way = f"{abs(gap)} too {'high' if gap > 0 else 'low'}"
+            cause = f"{self.Them} starts {name} at {value}, so every result is {way}."
+        else:
+            cause = self._always_prints() or (
+                f"{self.Them} starts with a different value from {self.us_text}."
+            )
+        return (
+            cause,
+            f"{self.on}, {name} starts at {value}. {SUBJECT[self.us]} starts at {ours}.",
+            theirs,
+        )
+
+    def _never_reads(self) -> Parts | None:
+        """The loop runs, but the check or the total uses something else, such as the index."""
+        theirs = self.other
+        if self.baseline.handled() and not theirs.handled() and theirs.result.printed_values:
+            blamed = next(
+                (s for s in theirs.result.steps
+                 if s.loops and s.condition and s not in loop_checks(theirs)), _setter(theirs)
+            )  # fmt: skip
+            if not blamed or not blamed.loops:
+                return None
+            longer = self.probe([3, 1, 2])[1]
+            if longer.handled() or longer.result.runtime_error:
+                return None
+            what = f" {_values(blamed.condition)}." if blamed.condition else (
+                f" {blamed.expression} uses no element."
+            )
+            return (
+                self._always_prints()
+                or f"{self.Them} never looks at the elements of the array.",
+                f"{self.on}, the loop runs, but it reads no element.{what}",
+                blamed,
+            )
+        return None
+
+    def _answer(self) -> Parts | None:
+        return (
+            self._not_stored()
+            or self._reset()
+            or self._different_check()
+            or self._left_out()
+            or super()._answer()
+        )
+
+    def _in_round(self, trace: Trace) -> list[Step]:
+        return _round(trace, trace.handled()[self.split.element])
+
+    def _not_stored(self) -> Parts | None:
+        """Such as "sum + a[i];", which works out a value and forgets it."""
+        step = next(
+            (s for s in self._in_round(self.other) if s.operation == "evaluate" and s.loops), None
+        )
+        if not step or any(
+            c.name == self.other.answer for s in self._in_round(self.other) for c in s.changes
+        ):
+            return None
+        return (
+            f"{self.Them} works out a value but does not store it.",
+            f"{self.on}, {step.expression} at index {self.split.element} changes nothing, so "
+            f"{self.other.answer} stays {self.split.other_at.answer}.",
+            step,
+        )
+
+    def _reset(self) -> Parts | None:
+        """A step inside the loop that puts the starting value back, such as "sum = 0"."""
+        name = self.other.answer
+        for step in self.other.result.steps:
+            change = next((c for c in step.changes if c.name == name), None)
+            if not step.loops or not change or change.before in (None, change.after):
+                continue
+            if re.fullmatch(rf"(int )?{name} = 0", step.expression or ""):
+                return (
+                    f"{self.Them} sets {name} back to 0 inside the loop.",
+                    f"{self.on}, {step.expression} changes {name} from {change.before} to 0, so "
+                    "what came before is lost.",
+                    step,
+                )
+        return None
+
+    def _checks(self, trace: Trace) -> list[Step]:
+        header = {s.step for s in loop_checks(trace)}
+        return [s for s in self._in_round(trace) if s.condition and s.step not in header]
+
+    def _different_check(self) -> Parts | None:
+        mine, theirs = self._checks(self.baseline), self._checks(self.other)
+        starts = [_first_setter(t) for t in (self.baseline, self.other)]
+        if not mine or not theirs or not all(starts):
+            return None
+        same_start = self.baseline.answer_at(starts[0]) == self.other.answer_at(starts[1])
+        if not same_start or mine[-1].condition.result == theirs[-1].condition.result:
+            return None
+        k, name, after = self.split.element, self.other.answer, self.split.other_at.answer
+        moved = any(c.name == name for s in self._in_round(self.other) for c in s.changes)
+        return (
+            self._always_prints()
+            or f"{self.Them} makes a different decision from {OWNER[self.us]} check.",
+            f"{self.on}, at index {k}, {_values(theirs[-1].condition)}, so {name} "
+            f"{'becomes' if moved else 'stays'} {after}. {SUBJECT[self.us]} has "
+            f"{self.split.baseline_at.answer} here.",
+            theirs[-1],
+        )
+
+    def _left_out(self) -> Parts | None:
+        """A check that the other version does not have, and that keeps an element out."""
+        theirs = self._checks(self.other)
+        if self._checks(self.baseline) or not theirs or theirs[-1].condition.result:
+            return None
+        if any(c.name == self.other.answer for s in self._in_round(self.other) for c in s.changes):
+            return None
+        return (
+            self._always_prints()
+            or f"{self.Them} leaves out some elements, which {self.us_text} does not.",
+            f"{self.on}, at index {self.split.element}, {_values(theirs[-1].condition)}, so the "
+            f"element is left out. {SUBJECT[self.us]} has {self.split.baseline_at.answer} here.",
+            theirs[-1],
+        )
+
+
+class FindExplainer(_WithPatterns):
     patterns = SEARCH_PATTERNS
     fails_when = [
         ("the target is not in the array", lambda v: not _found(v)),
@@ -192,15 +343,21 @@ class _Find(_WithPatterns):
         ("the only match is the first element", lambda v: _places(v) == [0]),
     ]
 
-    def probe(self, array):
-        # With a target that is not there, every element has to be read.
-        return self._probe({"a": array, "target": max(array) + 1})
-
     def find_cause(self) -> Parts | None:
         parts = self.assigns_in_condition() or self.by_pattern() or self.absent()
         if not parts and self.split.kind == "not_checked":
             parts = self._skipped()
         return parts or self.different_decision() or self.wrong_number() or self.found_wrong()
+
+    def deciding_step(self) -> Step | None:
+        """If only this version leaves its loop early, that decided which match it gives."""
+
+        def leaves(trace: Trace) -> Step | None:
+            steps = trace.result.steps
+            return next((s for s in steps if s.operation in ("break", "return") and s.loops), None)
+
+        early = leaves(self.other)
+        return early if early and not leaves(self.baseline) else super().deciding_step()
 
     def absent(self) -> Parts | None:
         """A fixed value other than -1 when the target is not there."""
@@ -244,9 +401,9 @@ class _Find(_WithPatterns):
         )
 
 
-class _Halving(_Find):
+class HalvingExplainer(FindExplainer):
     fails_when = [
-        *_Find.fails_when[:2],
+        *FindExplainer.fails_when[:2],
         ("the target is the last element", lambda v: _places(v) == [len(v["a"]) - 1]),
         ("the target is the first element", lambda v: _places(v) == [0]),
         ("the target is smaller than every element", lambda v: v["target"] < v["a"][0]),
@@ -350,7 +507,7 @@ class _Halving(_Find):
         return None
 
 
-class _TwoBest(_WithPatterns):
+class TwoBestExplainer(_WithPatterns):
     patterns = SECOND_PATTERNS
     fails_when = [
         ("every element is the same", lambda v: len(set(v["a"])) == 1),
@@ -475,7 +632,7 @@ class _TwoBest(_WithPatterns):
         )
 
 
-class _Sort(_WithPatterns):
+class SortExplainer(_WithPatterns):
     patterns = SORT_PATTERNS
     fails_when = [
         ("the array is not sorted already", lambda v: v["a"] != sorted(v["a"])),
@@ -611,15 +768,6 @@ class _Sort(_WithPatterns):
         )
 
 
-_BY_SHAPE: dict[Shape, type[Explainer]] = {
-    "scan": Explainer,
-    "find": _Find,
-    "two_best": _TwoBest,
-    "halving": _Halving,
-    "sort": _Sort,
-}
-
-
 def explain(
     baseline: Trace,
     other: Trace,
@@ -627,10 +775,12 @@ def explain(
     values: dict,
     outcomes: list[Outcome],
     probe: Callable[[dict], tuple[Trace, Trace]],
+    known: Known | None = None,
 ) -> Explanation:
     """Why two versions differ on one input. The kind of algorithm decides what to look for."""
-    found = _BY_SHAPE[baseline.shape](baseline, other, split, values, outcomes, probe).explain()
-    if baseline.shape == "two_best":
+    explainer = engine_of(baseline.shape).explainer
+    found = explainer(baseline, other, split, values, outcomes, probe, known).explain()
+    if baseline.family.names_int_min:
         # No input of this problem holds a value this small, so it is always a starting value.
         found.example = found.example.replace(str(INT_MIN), "INT_MIN")
     return found

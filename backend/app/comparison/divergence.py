@@ -10,7 +10,9 @@ from dataclasses import dataclass
 
 from ..execution import ExecutionResult
 from ..execution.trace import Step
+from ..families import FAMILIES
 from ..problems import INT_MIN, Shape
+from .registry import engine_of
 from .report import Divergence, Moment, Version
 
 _ELEMENT = re.compile(r"(\w+)\[(\w+)\]")
@@ -30,9 +32,9 @@ class Trace:
 
     def __post_init__(self):
         # Where the answer is a position, a printed loop index is not an answer so far.
-        if self.shape == "sort" or (
-            self.shape in ("find", "halving") and self.answer in self.subscripts()
-        ):
+        self.family = FAMILIES[self.shape]
+        kind = self.family.result
+        if kind == "array" or (kind == "position" and self.answer in self.subscripts()):
             self.answer = None
 
     def subscripts(self) -> list[str]:
@@ -148,7 +150,7 @@ def find_divergence(baseline: Trace, other: Trace, size: int) -> Divergence:
             baseline_at=baseline.moment(left),
             other_at=other.moment(right),
             message=(message[0].upper() + message[1:]).replace(
-                str(INT_MIN) if baseline.shape == "two_best" else "\0", "INT_MIN"
+                str(INT_MIN) if baseline.family.names_int_min else "\0", "INT_MIN"
             ),
         )
 
@@ -158,13 +160,9 @@ def find_divergence(baseline: Trace, other: Trace, size: int) -> Divergence:
     if error := other.result.runtime_error:
         kind = "never_ends" if other.result.status == "limit_exceeded" else "runtime_error"
         return at(kind, None, last_left, last_right, f"{them} stops with an error: {error.message}")
-    if baseline.shape == "halving":
-        if split := _different_range(baseline, other):
-            return at("different_range", *split)
-    if baseline.shape == "sort":
-        if split := _different_array(baseline, other):
-            return at("different_array", *split)
-    by_element = baseline.shape not in ("halving", "sort")
+    if split := engine_of(baseline.shape).first_difference(baseline, other):
+        return at(*split)
+    by_element = baseline.family.matched_by == "element"
     left, right = (baseline.handled(), other.handled()) if by_element else ({}, {})
     # Matching by element only makes sense if both go through the array in order.
     if all(list(side) == sorted(side) for side in (left, right)):
@@ -200,7 +198,7 @@ def find_divergence(baseline: Trace, other: Trace, size: int) -> Divergence:
     )
 
 
-def _different_range(baseline: Trace, other: Trace):
+def different_range(baseline: Trace, other: Trace):
     """The first round in which two searches look at different elements."""
     us, them = _NAMES[baseline.version], _NAMES[other.version]
     left, right = baseline.looked_at(), other.looked_at()
@@ -218,18 +216,21 @@ def _different_range(baseline: Trace, other: Trace):
         else:
             first = "next" if number else "first"
             message = f"{start}{us} looks at index {mine[0]} {first}, but {them} looks at index {theirs[0]}."
-        return None, mine[1] if mine else ends[0], theirs[1] if theirs else ends[1], message
+        return (
+            "different_range", None, mine[1] if mine else ends[0],
+            theirs[1] if theirs else ends[1], message,
+        )  # fmt: skip
     return None
 
 
-def _different_array(baseline: Trace, other: Trace):
+def different_array(baseline: Trace, other: Trace):
     """The first round after which two sorts have different arrays."""
     us, them = _NAMES[baseline.version], _NAMES[other.version]
     left, right, name = baseline.rounds(), other.rounds(), baseline.array
     for number, (mine, theirs) in enumerate(zip(left, right), 1):
         if mine.arrays[name] != theirs.arrays[name]:
             return (
-                None, mine, theirs,
+                "different_array", None, mine, theirs,
                 f"after round {number}, the array is {mine.arrays[name]} in {us} but "
                 f"{theirs.arrays[name]} in {them}.",
             )  # fmt: skip
@@ -237,7 +238,7 @@ def _different_array(baseline: Trace, other: Trace):
         count = f"{len(right)} round{'' if len(right) == 1 else 's'}"
         last = right[-1] if right else other.result.steps[-1]
         return (
-            None, left[len(right)], last,
+            "different_array", None, left[len(right)], last,
             f"{them} stops after {count}, but {us} makes {len(left)}.",
         )  # fmt: skip
     return None
