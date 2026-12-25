@@ -1,0 +1,119 @@
+from enum import Enum
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class StepStatus(str, Enum):
+    stated = "stated"
+    implied = "implied"
+    missing = "missing"
+
+
+StepName = Literal[
+    "initialisation",
+    "loop_start",
+    "loop_end_condition",
+    "comparison",
+    "update",
+    "output",
+]
+STEP_NAMES: tuple[StepName, ...] = StepName.__args__
+
+
+class Step(Strict):
+    # Field order matters: the model quotes the student before writing code,
+    # which keeps the expression tied to what was actually said.
+    evidence: str | None = Field(
+        description="Exact words copied from the explanation; null when missing."
+    )
+    status: StepStatus = Field(
+        description="stated: said directly. implied: determined by the student's words. "
+        "missing: not said, or too vague to write as an expression."
+    )
+    expression: str | None = Field(
+        description="Literal C-style translation of the evidence; null when missing."
+    )
+
+
+class AlternativeReading(Strict):
+    step: StepName
+    readings: list[str] = Field(
+        description="Two or more different C-style expressions the words could mean."
+    )
+
+
+class ElementsVisited(str, Enum):
+    every_element = "every_element"
+    all_except_first = "all_except_first"
+    explicit_indexes = "explicit_indexes"
+    not_mentioned = "not_mentioned"
+
+
+class Traversal(Strict):
+    evidence: str | None = Field(
+        description="Exact words saying which elements are visited; null if none."
+    )
+    elements: ElementsVisited = Field(
+        description="every_element: all, every or each element, with none left out. "
+        "all_except_first: only when the quoted words mean remaining, rest or other. "
+        "explicit_indexes: only when index numbers or bounds are given. "
+        "Visiting them one by one changes nothing."
+    )
+
+
+class ModelOutput(Strict):
+    """The JSON contract given to the model."""
+
+    traversal: Traversal
+    condition_words: str | None = Field(
+        description="Exact word or symbol from the explanation meaning greater, smaller, "
+        "equal or similar. Words that only mean compare or check do not count: use null."
+    )
+    initialisation: Step
+    loop_start: Step
+    loop_end_condition: Step
+    comparison: Step
+    update: Step
+    output: Step
+    alternative_readings: list[AlternativeReading]
+
+
+class Ambiguity(BaseModel):
+    step: StepName
+    reason: Literal["not_specified", "multiple_readings", "unverified_quote"]
+    question: str
+    readings: list[str] = []
+
+
+class IntendedAlgorithm(BaseModel):
+    initialisation: Step
+    loop_start: Step
+    loop_end_condition: Step
+    comparison: Step
+    update: Step
+    output: Step
+    ambiguities: list[Ambiguity]
+
+
+class IntentRequest(Strict):
+    problem_id: str = "largest-element"
+    explanation: str = Field(min_length=3, max_length=2000)
+
+
+class Usage(BaseModel):
+    prompt_tokens: int
+    completion_tokens: int
+
+
+class IntentResponse(BaseModel):
+    problem_id: str
+    explanation: str
+    intended_algorithm: IntendedAlgorithm
+    needs_clarification: bool
+    model: str
+    usage: Usage | None = None

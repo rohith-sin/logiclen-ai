@@ -1,6 +1,7 @@
-# Hackathon Tracker: LogicLen AI
+# Hackathon Tracker: LogicLens AI
 
 Sarvam AI Year-End Hackathon, 25–29 December 2026 (IST).
+Developer: Rohith Singothu (`rohith-sin`), solo. Track: Open Initiative.
 Rules checked on 25 December 2026 against the [official page](https://www.sarvam.ai/year-end-hackathon#points) and [FAQ](https://www.sarvam.ai/year-end-hackathon/faq).
 
 **Priority:** the working product comes first. Judges' review is 90% of the final score; the leaderboard is 10%.
@@ -49,10 +50,10 @@ Only the latest stage counts.
 ### Day 1: Friday 25 December (Started)
 
 - [x] Set up the local repository, Git identity and tracker
-- [ ] Settle the product idea, target user and track
-- [ ] Create a Sarvam API key and store it only in `.env`
-- [ ] Get the first real Sarvam API call working in the app
-- [ ] Create the public GitHub repository and push
+- [x] Settle the product idea, target user and track
+- [x] Create a Sarvam API key and store it only in `.env`
+- [x] Get the first real Sarvam API call working in the app
+- [x] Create the public GitHub repository and push
 - [ ] Send the first leaderboard update (earliest update wins ties)
 - [ ] Read the rules in Discord `#rules`, including any on AI tools and existing code
 
@@ -87,7 +88,7 @@ Only the latest stage counts.
 
 | Date (IST) | Committed and pushed | Main commit | Hash | Estimated points |
 | --- | --- | --- | --- | --- |
-| 25 Dec | [ ] | | | 0 |
+| 25 Dec | [x] | Set up repository and hackathon tracker | `489b217` | 5 |
 | 26 Dec | [ ] | | | 0 |
 | 27 Dec | [ ] | | | 0 |
 | 28 Dec | [ ] | | | 0 |
@@ -107,11 +108,11 @@ Status: Not planned, Planned, Working, Verified (tested and visible in the publi
 
 | Product | What it does | Purpose in our app | Code location | Status |
 | --- | --- | --- | --- | --- |
-| Sarvam 105B | Chat, reasoning, tool calling | To decide | | Not planned |
+| Sarvam 105B | Chat, reasoning, tool calling | Turns a student's explanation into structured intended logic | `backend/app/intent.py` | Working |
 | Token Factory | Open-weight LLMs on one API | To decide | | Not planned |
 | Sarvam Prism | Yes/no, choice and score decisions with probabilities | To decide | | Not planned |
-| Saaras | Speech to text and speech translation | To decide | | Not planned |
-| Bulbul | Text to speech | To decide | | Not planned |
+| Saaras | Speech to text and speech translation | Voice explanations in Indian languages | | Planned |
+| Bulbul | Text to speech | Spoken feedback in the student's language | | Planned |
 | Dictate | Speech to clean text | To decide | | Not planned |
 | Mayura / Sarvam Translate | Translate, transliterate, detect language | To decide | | Not planned |
 | Document AI | Parse, extract and translate documents | To decide | | Not planned |
@@ -130,7 +131,7 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 | Hindi | `hi-IN` | | | | | [ ] | |
 | Bengali | `bn-IN` | | | | | [ ] | |
 | Tamil | `ta-IN` | | | | | [ ] | |
-| Telugu | `te-IN` | | | | | [ ] | |
+| Telugu | `te-IN` | Pass (romanised and script) | | | | [ ] | 25 Dec, API only |
 | Kannada | `kn-IN` | | | | | [ ] | |
 | Malayalam | `ml-IN` | | | | | [ ] | |
 | Marathi | `mr-IN` | | | | | [ ] | |
@@ -144,17 +145,19 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 
 | Category | How it is counted | Most available | Estimated now | Approved |
 | --- | --- | --- | --- | --- |
-| Progress | Latest stage only | 50 | 0 | 0 |
-| Sarvam products | 3 × 10, then 5 each (11 products) | 70 | 0 | 0 |
-| Build streak | 5 × 5 days + 15 | 40 | 0 | 0 |
+| Progress | Latest stage only | 50 | 10 (Started) | 0 |
+| Sarvam products | 3 × 10, then 5 each (11 products) | 70 | 10 (Sarvam 105B) | 0 |
+| Build streak | 5 × 5 days + 15 | 40 | 5 | 0 |
 | Project score | Five criteria, 0–10 each | 50 | Set by reviewers | 0 |
 | Indian languages | 2 × up to 10 | 20 | 0 | 0 |
 | Live link | Once | 10 | 0 | 0 |
 | Demo video | Once | 10 | 0 | 0 |
-| README | Clear setup steps | 5 | 0 | 0 |
+| README | Clear setup steps | 5 | 5 | 0 |
 | Social posts | 4 × 5 a day × 5 days | 100 | 0 | 0 |
 | Product feedback | Once | 10 | 0 | 0 |
-| **Total** | | **365** | **0** | **0** |
+| **Total** | | **365** | **30** | **0** |
+
+The estimate counts only once the intent service is pushed to the public repository. No language points are claimed yet, because there is no complete student journey to test.
 
 365 is arithmetic, not a target: it assumes all 11 products and 25 posts. The official page says there is no maximum.
 
@@ -167,6 +170,14 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 | Usefulness | Solves a real problem for a New Year resolution or the track | –/10 | |
 | Originality | A fresh idea, or a new take on a known one | –/10 | |
 | Polish | Easy to use, with a clear README and demo | –/10 | |
+
+### First leaderboard update (draft, not sent)
+
+- **GitHub repo:** https://github.com/rohith-sin/logiclen-ai
+- **Sarvam products:** Sarvam 105B
+- **Live link and demo video:** leave empty for now
+
+> LogicLens AI helps programming students see whether a wrong program comes from a wrong idea or a wrong implementation. The first part works: a FastAPI service uses Sarvam 105B to turn an English, Telugu-English or Telugu explanation of "largest element in an array" into structured intended logic. It keeps the student's mistakes, quotes their own words for each step and asks about anything they left out. Next: voice explanations with Saaras and tracing the student's C code.
 
 ### Leaderboard update log
 
@@ -197,6 +208,9 @@ Accepted platforms: X, LinkedIn, Instagram, Threads, YouTube, Facebook, Bluesky,
 | Date | Product | What happened | Steps or request ID | Impact | Suggestion | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | 25 Dec | Several APIs | Odia is `od-IN` on some APIs and `or-IN` on others, and the other code is rejected | [Supported languages](https://docs.sarvam.ai/api/getting-started/supported-languages) | An app that chains APIs needs a code mapping for Odia | Accept both codes on every API | Read in docs, not yet reproduced |
+| 25 Dec | Sarvam 105B | `reasoning_effort` had no effect with a JSON schema: `medium` used 0 reasoning tokens, against 4,095 for the same prompt as plain text | `POST /v2/chat/completions`, `response_format` `json_schema` or `text`, `reasoning_effort: medium`, `max_tokens: 4096` | Structured answers get no reasoning, and nothing says so | Support both together, or document it and return a warning | Observed once in a direct comparison |
+| 25 Dec | Sarvam 105B | JSON schema output sometimes held corrupted text inside a string, such as `a[json:0]` in place of `a[i]` | Strict `json_schema`, temperature 0, code expressions in string fields | Valid JSON can still carry unusable values, so we validate and retry | Investigate constrained decoding of `[i]` inside strings | Observed several times in development |
+| 25 Dec | Sarvam 105B | Default `max_tokens` is 2048 in the API reference but 16384 in the model list | API reference for chat completions, and `GET /v2/models` | Unclear when long answers get cut off | Publish one value | Read in docs and API |
 
 ## Deployment checklist
 
@@ -211,15 +225,15 @@ Accepted platforms: X, LinkedIn, Instagram, Threads, YouTube, Facebook, Bluesky,
 
 ## Security checklist
 
-- [ ] `.env` is ignored and has never been committed
-- [ ] `.env.example` lists variable names only
+- [x] `.env` is ignored and has never been committed
+- [x] `.env.example` lists variable names only
 - [ ] Repository history scanned for secrets before it goes public
 - [ ] No keys in screenshots, the demo video or posts
 
 ## Final submission checklist
 
 - [ ] Final submission instructions read on Discord
-- [ ] One main track chosen: _to decide_
+- [x] One main track chosen: Open Initiative
 - [ ] Team form completed, if entering as a team (all members must have registered on Luma)
 - [ ] Discord `#rules` followed, including any AI disclosure rule
 - [ ] Public repository up to date with all five days of commits
