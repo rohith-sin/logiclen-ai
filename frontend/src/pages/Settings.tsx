@@ -11,7 +11,7 @@ export function Settings({ progress }: { progress: Progress }) {
     set(getChoices());
   };
   return (
-    <div className="page max-w-[52rem] space-y-9">
+    <div className="page space-y-9 *:max-w-[52rem]">
       <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
       <section aria-labelledby="language-title" className="space-y-5">
         <h2 id="language-title" className="text-xl font-semibold">

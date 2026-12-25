@@ -6,10 +6,10 @@ export const titleOf = (problems: Problem[], id: string) =>
   problems.find((problem) => problem.id === id)?.title ?? id;
 
 const FULL = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-export function dayName(day: string): string {
+export function dayName(day: string, inside = false): string {
   const today = dayOf(new Date());
-  if (day === today) return "Today";
-  if (day === dayBefore(today, 1)) return "Yesterday";
+  if (day === today) return inside ? "today" : "Today";
+  if (day === dayBefore(today, 1)) return inside ? "yesterday" : "Yesterday";
   return FULL.format(new Date(`${day}T00:00:00Z`));
 }
 
@@ -49,7 +49,7 @@ export function Week({ attempts, streak }: Progress) {
     <div>
       <p className="flex items-baseline justify-between gap-4">
         <span className="text-xl font-semibold">
-          {streak === 0 ? "No streak yet" : `${streak} ${streak === 1 ? "day" : "days"} in a row`}
+          {streak === 0 ? "No streak yet" : streak === 1 ? "1 day streak" : `${streak} days in a row`}
         </span>
       </p>
       <ol className="mt-2 flex gap-1.5" aria-label="Practice in the last seven days">
@@ -129,7 +129,7 @@ export function AttemptRow({ attempt, problems }: { attempt: Attempt; problems: 
 export function Earned({ gain }: { gain: Gain }) {
   const total = gain.awards.reduce((sum, { xp }) => sum + xp, 0);
   if (!total && !gain.achievements.length) return null;
-  const names = gain.awards.map(({ rule }) => RULES.find(({ id }) => id === rule)!.name.toLowerCase());
+  const names = gain.awards.map(({ rule }) => RULES.find(({ id }) => id === rule)!.done);
   return (
     <p role="status" className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
       <Sparkles size={17} className="text-thinking" aria-hidden />

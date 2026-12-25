@@ -107,7 +107,7 @@ export function MistakeMemory({ progress, problems }: { progress: Progress; prob
                     </p>
                   </div>
                   <p className="text-[13px] text-soft sm:text-right">
-                    {titleOf(problems, attempt.problem)}, {dayName(attempt.day).toLowerCase()}
+                    {titleOf(problems, attempt.problem)}, {dayName(attempt.day, true)}
                   </p>
                 </li>
               ))}
@@ -144,29 +144,33 @@ function History({
       </h2>
       <p className="mt-1 text-soft">
         {attempts.length < 4
-          ? "Each column is one attempt. After four, LogicLens compares your earlier and later ones."
+          ? "After four attempts, LogicLens compares your earlier and later ones here."
           : `Attempts without a mistake: ${share(attempts.slice(0, half))}% of your earlier ones, ${share(attempts.slice(half))}% of your later ones.`}
       </p>
-      <ol aria-label="Share of inputs that your code passed, oldest attempt first" className="mt-4 flex h-32 items-end gap-1.5 border-b border-line">
-        {recent.map((attempt) => {
-          const share = attempt.tested ? attempt.passed / attempt.tested : 0;
-          const text = `${titleOf(problems, attempt.problem)}: your code passed ${attempt.passed} of ${attempt.tested} inputs`;
-          return (
-            <li
-              key={attempt.id}
-              title={text}
-              className={`max-w-10 min-w-2 flex-1 rounded-t ${attempt.solved ? "bg-expected" : "bg-error"}`}
-              style={{ height: `${Math.max(share * 100, 4)}%` }}
-            >
-              <span className="sr-only">{text}</span>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="mt-2 text-[13px] text-soft">
-        Height is the share of inputs your code passed. <span className="text-expected">Green</span> had no mistake,{" "}
-        <span className="text-error">coral</span> had one.
-      </p>
+      {recent.length > 1 && (
+        <>
+          <ol aria-label="Share of inputs that your code passed, oldest attempt first" className="mt-4 flex h-32 items-end gap-1.5 border-b border-line">
+            {recent.map((attempt) => {
+              const share = attempt.tested ? attempt.passed / attempt.tested : 0;
+              const text = `${titleOf(problems, attempt.problem)}: your code passed ${attempt.passed} of ${attempt.tested} inputs`;
+              return (
+                <li
+                  key={attempt.id}
+                  title={text}
+                  className={`max-w-10 min-w-2 flex-1 rounded-t ${attempt.solved ? "bg-expected" : "bg-error"}`}
+                  style={{ height: `${Math.max(share * 100, 4)}%` }}
+                >
+                  <span className="sr-only">{text}</span>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="mt-2 text-[13px] text-soft">
+            Each column is one attempt. Its height is the share of inputs your code passed. <span className="text-expected">Green</span> had no mistake,{" "}
+            <span className="text-error">coral</span> had one.
+          </p>
+        </>
+      )}
       {advice && (
         <div className="mt-6">
           <h3 className="font-semibold">Recommended practice</h3>

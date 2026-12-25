@@ -37,6 +37,11 @@ body {
   color-scheme: dark;
 }
 
+/* Monaco leaves this hidden text below the page, which adds a second scrollbar. */
+.monaco-aria-container {
+  top: 0;
+}
+
 button:not(:disabled) {
   cursor: pointer;
 }

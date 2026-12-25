@@ -8,6 +8,7 @@ import { Progress } from "./components/Progress";
 import { ReportView } from "./components/ReportView";
 import { ThinkingPanel, type ThinkingTask } from "./components/ThinkingPanel";
 import { EXAMPLES, isLanguage } from "./content";
+import { drafts } from "./drafts";
 import { showInput } from "./parseInput";
 import { addIdeas, attemptFrom, getChoices, record, setChoices, type Gain } from "./progress";
 import type { CodeProblem, Execution, LanguageCode, Finding, Input, Logic, MistakeIdeas, Problem, Report } from "./types";
@@ -26,14 +27,16 @@ interface Props {
 }
 
 export function Workspace({ problem, problems, startWithExample, onLeave }: Props) {
-  const [explanation, setExplanation] = useState("");
+  const example = EXAMPLES[problem.id];
+  const [kept] = useState(() => (startWithExample ? undefined : drafts.get(problem.id)));
+  const [explanation, setExplanation] = useState(kept?.explanation ?? "");
   const [heard, setHeard] = useState<{ text: string; note: string } | null>(null);
   const [logic, setLogic] = useState<Logic | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [task, setTask] = useState<ThinkingTask>(null);
   const [thinkingError, setThinkingError] = useState<string | null>(null);
 
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(kept?.code ?? "");
   const [codeProblems, setProblems] = useState<CodeProblem[]>([]);
   const [result, setResult] = useState<Execution | null>(null);
   const [running, setRunning] = useState(false);
@@ -154,7 +157,28 @@ export function Workspace({ problem, problems, startWithExample, onLeave }: Prop
     [problem.id, logic, code, ideas],
   );
 
-  const example = EXAMPLES[problem.id];
+  const isExample = example !== undefined && (code === example.code || explanation === example.explanation);
+  const own = !isExample && (explanation.trim() !== "" || hasCode(code));
+  useEffect(() => {
+    if (own && !playing) drafts.set(problem.id, { explanation, code });
+  }, [own, playing, problem.id, explanation, code]);
+
+  // Nothing is stored, so refreshing the page in the middle of the work asks first.
+  const unfinished = own && !report;
+  useEffect(() => {
+    if (!unfinished) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [unfinished]);
+
+  const restore = () => {
+    const draft = drafts.get(problem.id)!;
+    changeCode(draft.code);
+    clearLogic();
+    setHeard(null);
+    setExplanation(draft.explanation);
+  };
 
   const analyse = async (meant: Logic, written: string, said: string, isDemo = false) => {
     clearReport();
@@ -173,17 +197,17 @@ export function Workspace({ problem, problems, startWithExample, onLeave }: Prop
         setConfirmed(false);
         setAnalyseError(next.summary);
       } else {
-        const own = said.trim() !== example?.explanation.trim();
+        const mineToCount = said.trim() !== example?.explanation.trim();
         const attempt = attemptFrom(problem.id, meant, written, next);
-        setCounted(own);
-        setGain(own ? record(attempt, problems) : null);
+        setCounted(mineToCount);
+        setGain(mineToCount ? record(attempt, problems) : null);
         setReport(next);
         setShowReport(true);
         if (next.findings.length) {
           // The report is complete without this, so a failure stays silent.
           api.findIdeas(problem.id, meant, written, said).then(
             (found) => {
-              if (own) addIdeas(attempt.id, found);
+              if (mineToCount) addIdeas(attempt.id, found);
               if (mine === analysis.current) setIdeas(found);
             },
             () => {},
@@ -277,6 +301,11 @@ export function Workspace({ problem, problems, startWithExample, onLeave }: Prop
               <PanelLeftOpen size={17} aria-hidden />
             )}
             Problem
+          </button>
+        )}
+        {isExample && drafts.has(problem.id) && (
+          <button className="btn btn-quiet" disabled={locked || task !== null} onClick={restore}>
+            Back to my work
           </button>
         )}
         {example && (

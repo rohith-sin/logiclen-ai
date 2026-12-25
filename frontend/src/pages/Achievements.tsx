@@ -26,7 +26,7 @@ export function Achievements({ progress }: { progress: Progress }) {
         <LevelBar {...progress} />
       </header>
 
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {achievements.map(({ id, name, goal, have, need, day }) => {
           const Icon = ICONS[id]!;
           return (
@@ -43,7 +43,7 @@ export function Achievements({ progress }: { progress: Progress }) {
                 <h2 className="text-[17px] font-semibold">{name}</h2>
                 <p className="text-soft">{goal}</p>
                 <p className={`mt-2 text-[13px] tabular-nums ${day ? "text-thinking" : "text-soft"}`}>
-                  {day ? `Reached ${dayName(day).toLowerCase()}` : need > 1 ? `${have} of ${need}` : "Not reached yet"}
+                  {day ? `Reached ${dayName(day, true)}` : need > 1 ? `${have} of ${need}` : "Not reached yet"}
                 </p>
               </div>
             </li>
@@ -60,19 +60,19 @@ export function Achievements({ progress }: { progress: Progress }) {
             <tr>
               <th className="py-2 font-normal">For</th>
               <th className="py-2 text-right font-normal">XP</th>
-              <th className="py-2 pl-6 text-right font-normal">Earned</th>
+              <th className="py-2 pl-6 text-right font-normal">Times earned</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line border-y border-line">
             {RULES.map(({ id, xp, name, detail }) => (
-              <tr key={id}>
+              <tr key={id} className="align-top">
                 <td className="py-3 pr-4">
                   {name}
                   <span className="block text-[13px] text-soft">{detail}</span>
                 </td>
                 <td className="py-3 text-right tabular-nums">{xp}</td>
                 <td className="py-3 pl-6 text-right whitespace-nowrap tabular-nums">
-                  {awards.filter(({ rule }) => rule === id).length} times
+                  {awards.filter(({ rule }) => rule === id).length}
                 </td>
               </tr>
             ))}

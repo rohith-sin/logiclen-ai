@@ -92,11 +92,11 @@ export function attemptFrom(problem: string, logic: Logic, code: string, report:
 // XP
 
 export const RULES = [
-  { id: "solved", xp: 50, name: "Solve a new problem", detail: "Once for each problem." },
-  { id: "fixed", xp: 30, name: "Correct an earlier mistake", detail: "Solve a problem after a mistake on it. Once for each problem." },
-  { id: "explained", xp: 20, name: "Explain the logic correctly", detail: "Your logic passes every test input. Once for each problem." },
-  { id: "daily", xp: 10, name: "Practise today", detail: "Once a day, for a new attempt." },
-  { id: "week", xp: 100, name: "Practise seven days in a row", detail: "For every seven days." },
+  { id: "solved", done: "you solved a new problem", xp: 50, name: "Solve a new problem", detail: "Once for each problem." },
+  { id: "fixed", done: "you corrected an earlier mistake", xp: 30, name: "Correct an earlier mistake", detail: "Solve a problem after a mistake on it. Once for each problem." },
+  { id: "explained", done: "you explained the logic correctly", xp: 20, name: "Explain the logic correctly", detail: "Your logic passes every test input. Once for each problem." },
+  { id: "daily", done: "you practised today", xp: 10, name: "Practise today", detail: "Once a day, for a new attempt." },
+  { id: "week", done: "you practised seven days in a row", xp: 100, name: "Practise seven days in a row", detail: "For every seven days." },
 ] as const;
 export type RuleId = (typeof RULES)[number]["id"];
 

@@ -26,8 +26,13 @@ export function useRecorder(onAudio: (audio: Blob) => void, onError: (message: s
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      onError("The microphone is blocked. Allow it in your browser, or type your explanation.");
+    } catch (error) {
+      const missing = error instanceof DOMException && error.name === "NotFoundError";
+      onError(
+        missing
+          ? "No microphone was found. Connect one, or type your explanation."
+          : "The microphone is blocked. Allow it in your browser, or type your explanation.",
+      );
       return;
     } finally {
       starting.current = false;

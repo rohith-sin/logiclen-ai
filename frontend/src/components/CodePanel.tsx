@@ -4,8 +4,9 @@ import { fieldsOf, parseFields } from "../parseInput";
 import type { Focus } from "./CodeEditor";
 import type { CodeProblem, Execution, Input, Problem } from "../types";
 import { InputFields } from "./InputFields";
+import PlainEditor from "./PlainEditor";
 
-const CodeEditor = lazy(() => import("./CodeEditor"));
+const CodeEditor = lazy(() => import("./CodeEditor").catch(() => ({ default: PlainEditor })));
 
 interface Props {
   problem: Problem;

@@ -17,11 +17,17 @@ const BASE = import.meta.env.VITE_API_URL ?? "";
 /** An error whose message can be shown to the student. */
 export class ApiError extends Error {}
 
+/** Longer than the server ever works on one request. */
+const PATIENCE_MS = 120_000;
+
 async function call<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${BASE}/api/v1${path}`, options);
-  } catch {
+    response = await fetch(`${BASE}/api/v1${path}`, { ...options, signal: AbortSignal.timeout(PATIENCE_MS) });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      throw new ApiError("The server took too long to answer. Try again.");
+    }
     throw new ApiError("The LogicLens server could not be reached. Check your connection.");
   }
   const body = await response.json().catch(() => null);

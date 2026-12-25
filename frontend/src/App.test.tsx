@@ -5,6 +5,7 @@ import { App } from "./App";
 import { MAX_RECORDING_BYTES, transcribe } from "./api";
 import { EXAMPLES } from "./content";
 import problems from "./fixtures/problems.json";
+import { drafts } from "./drafts";
 import { clearProgress, getAttempts } from "./progress";
 import type { Logic, Problem, Report } from "./types";
 
@@ -86,6 +87,7 @@ let sent: { path: string; body: any }[];
 beforeEach(() => {
   localStorage.clear();
   clearProgress();
+  drafts.clear();
   sent = [];
   replies = { "/problems": [[PROBLEM]] };
   vi.stubGlobal("fetch", async (url: string, options?: RequestInit) => {
@@ -439,4 +441,48 @@ test("every page opens without any progress", async () => {
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
   }
   expect(screen.queryByText("Clear my history")).toBeNull();
+});
+
+test("own work is still there after leaving, and after the example", async () => {
+  replies["/intent"] = [{ intended_algorithm: LOGIC }];
+  replies["/compare"] = [REPORT];
+  const user = await open();
+  await user.type(await screen.findByLabelText("Your C code"), "int mine;");
+  await user.type(screen.getByLabelText(/Explain how you would solve it/), "my own words");
+  await user.click(button("Leave the workspace"));
+  await screen.findByRole("link", { name: "Settings" });
+  window.location.hash = "#/solve/largest-element";
+  expect((await screen.findByLabelText<HTMLTextAreaElement>("Your C code")).value).toBe("int mine;");
+
+  await user.click(button("Try example"));
+  await screen.findByRole("heading", { name: REPORT.summary }, { timeout: 15000 });
+  await user.click(button("Back to my work"));
+  expect((await screen.findByLabelText<HTMLTextAreaElement>("Your C code")).value).toBe("int mine;");
+  expect(screen.getByLabelText<HTMLTextAreaElement>(/Explain how you would solve it/).value).toBe("my own words");
+  expect(screen.queryByRole("button", { name: "Back to my work" })).toBeNull();
+}, 20000);
+
+test("refreshing asks first only while there is unfinished work", async () => {
+  const asks = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  const user = await open();
+  expect(asks()).toBe(false);
+  await user.type(screen.getByLabelText(/Explain how you would solve it/), "my own words");
+  expect(asks()).toBe(true);
+});
+
+test("repeated clicks send one request", async () => {
+  replies["/intent"] = [{ intended_algorithm: LOGIC }];
+  const user = await open();
+  await user.type(screen.getByLabelText(/Explain how you would solve it/), "first is max");
+  await user.tripleClick(button("Read my logic"));
+  await screen.findByText("i <= n - 1");
+  expect(sent.filter(({ path }) => path === "/intent")).toHaveLength(1);
+});
+
+test("a request without an answer ends with a clear message", async () => {
+  vi.stubGlobal("fetch", async () => {
+    throw new DOMException("late", "TimeoutError");
+  });
+  render(<App />);
+  expect(await screen.findByText(/took too long to answer/)).toBeTruthy();
 });
