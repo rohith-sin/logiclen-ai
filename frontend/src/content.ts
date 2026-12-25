@@ -31,6 +31,8 @@ export interface Example {
   code: string;
   /** What Sarvam 105B really answered for this explanation. Used only when it cannot answer now. */
   savedLogic: Logic;
+  /** Sarvam has not read this one yet. A person wrote its logic, and the screen says so. */
+  writtenByHand?: boolean;
 }
 
 /** For each problem, a student with the right idea whose code has one mistake. */

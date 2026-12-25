@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Check, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { VERSIONS } from "../content";
+import { narrows, sorts } from "../families";
 import { findSpan } from "../highlight";
 import { action, compared, shown as show, STATUS, truth, type PanelState } from "../playback";
 import type { Replay, Shape, Split, Version } from "../types";
@@ -38,7 +39,7 @@ export function RunPanel({ version, shape, run, state, split, expectedOutput, pa
   const { name, text, rule } = VERSIONS[version];
   const look = LOOK[version];
   const tone = split && TONE[split.kind];
-  const sorting = shape === "sort";
+  const sorting = sorts(shape);
   const value = sorting ? state.round : show(state.answer);
   const done = status === "finished" || status === "error";
   const right = state.output.trim() === expectedOutput.trim() && status !== "error";
@@ -209,7 +210,7 @@ function Cells({
               )}
             </div>
             <p className="text-center font-mono text-[11px] leading-4 text-soft">{end ? "end" : k}</p>
-            <div className={`text-center ${shape === "halving" ? "h-13" : "h-5"}`}>
+            <div className={`text-center ${narrows(shape) ? "h-13" : "h-5"}`}>
               {here.map(({ name }) => (
                 <motion.span
                   key={name}

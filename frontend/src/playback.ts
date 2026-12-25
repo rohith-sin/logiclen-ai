@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { VERSIONS } from "./content";
+import { FAMILIES, narrows, sorts } from "./families";
 import { showInput } from "./parseInput";
 import type { Condition, Frame, Replay, Shape, Split, Step, Version } from "./types";
 
@@ -49,6 +50,14 @@ const readsOf = (steps: Step[], array: string) =>
     ),
   );
 
+/** Whether a run goes from the last element to the first. */
+function goesBackwards(steps: Step[], read: number[]): boolean {
+  if (read.length > 1) return read[0]! > read.at(-1)!;
+  // It stopped after one element, so only the check of its loop, such as "i >= 0", can tell.
+  const check = steps.find((step) => step.loops.length && step.condition)?.condition;
+  return check?.comparisons[0]?.operator.startsWith(">") ?? false;
+}
+
 export function panelAt(replay: Replay, version: Version, index: number, shape: Shape = "scan"): PanelState {
   const frame = replay.frames[index]!;
   const { result, answer: name, index: loop, pointers: names, range } = replay.runs[version];
@@ -82,12 +91,13 @@ export function panelAt(replay: Replay, version: Version, index: number, shape: 
   // A search may stop at a match, and halving and sorting do not visit every place in order.
   const everRead = readsOf(steps, array);
   const wentThrough =
-    shape === "scan" || shape === "two_best" || steps[lastInLoop]?.condition?.result === false;
+    FAMILIES[shape].readsAll || steps[lastInLoop]?.condition?.result === false;
   const skipped = new Set<number>();
+  const backwards = goesBackwards(steps, [...everRead]);
   step.arrays[array]?.forEach((_, k) => {
-    if (shape === "halving" || shape === "sort") return;
+    if (!FAMILIES[shape].inOrder) return;
     const past = wentThrough && (left || status === "finished" || status === "error");
-    if (!everRead.has(k) && (past || (pointer !== null && pointer > k))) skipped.add(k);
+    if (!everRead.has(k) && (past || (pointer !== null && (backwards ? pointer < k : pointer > k)))) skipped.add(k);
   });
 
   const outside = new Set<number>();
@@ -116,7 +126,7 @@ export function panelAt(replay: Replay, version: Version, index: number, shape: 
     pointers,
     // The loop that prints the array is not a round.
     round:
-      shape === "sort"
+      sorts(shape)
         ? (past.reduce<number | null>((found, s) => (s.loops.length > 1 ? s.loops[0]!.iteration : found), null))
         : null,
     answer: frame.answers[version],
@@ -167,18 +177,18 @@ export function headline(replay: Replay, index: number, shape: Shape = "scan"): 
     case "start":
       return `All three are ready to run on ${showInput(replay.input)}.`;
     case "check":
-      if (shape === "sort") return here ? `Should ${here} go on?` : "Is the sorting done?";
+      if (sorts(shape)) return here ? `Should ${here} go on?` : "Is the sorting done?";
       return here ? `Should the loop go on to ${here}?` : "Is there anything left to read?";
     case "compare":
       if (element !== null) return `Comparing a[${element}]`;
       return round !== null ? `Comparing in round ${round}` : "Checking a condition";
     case "update":
       if (setup) return "Choosing a starting value";
-      if (shape === "sort") return round !== null ? `Changing the array in round ${round}` : "Changing the array";
-      if (shape === "find" || shape === "halving") return here ? `Setting the answer at ${here}` : "Setting the answer";
+      if (sorts(shape)) return round !== null ? `Changing the array in round ${round}` : "Changing the array";
+      if (FAMILIES[shape].result === "position") return here ? `Setting the answer at ${here}` : "Setting the answer";
       return here ? `Updating the answer at ${here}` : "Updating the answer";
     case "advance":
-      if (shape === "halving") return setup ? "Setting the search range" : "Making the search range smaller";
+      if (narrows(shape)) return setup ? "Setting the search range" : "Making the search range smaller";
       return setup ? "Setting the loop index" : "Moving to the next position";
     case "output":
       return "Printing the answer";

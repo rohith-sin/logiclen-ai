@@ -1,6 +1,7 @@
 import { ArrowLeft, Check, CircleCheck, Code2, Lightbulb, Play, Wrench, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { VERSIONS } from "../content";
+import { EXAMPLES, VERSIONS } from "../content";
+import { FAMILIES, narrows } from "../families";
 import { findSpan } from "../highlight";
 import { showInput } from "../parseInput";
 import type { Gain } from "../progress";
@@ -110,8 +111,9 @@ export function ReportView(props: Props) {
             </h1>
             {props.saved && (
               <p className="mt-3 max-w-[62ch] text-warning">
-                Sarvam AI cannot answer now, so this example uses the logic it read earlier. The
-                comparison and the runs are live. Reasons and voice may be missing.
+                Sarvam AI cannot answer now, so this example uses{" "}
+                {EXAMPLES[problem.id]?.writtenByHand ? "logic that was written by hand" : "the logic it read earlier"}.
+                The comparison and the runs are live. Reasons and voice may be missing.
               </p>
             )}
             {props.gain && (
@@ -326,7 +328,7 @@ function FindingView({
 }
 
 /** These read the array from one end to the other, so their paths can be drawn along it. */
-const inOrder = ({ shape }: Problem) => shape !== "halving" && shape !== "sort";
+const inOrder = ({ shape }: Problem) => FAMILIES[shape].inOrder;
 
 const numbers = (output: string) => output.trim().split(/\s+/).filter(Boolean);
 
@@ -337,7 +339,7 @@ function rowsOf(
   expected: string,
   other: { label: string; output: string } | null,
 ): Row[] {
-  if (shape === "halving") {
+  if (narrows(shape)) {
     return [{ label: `Target ${input.target}`, values: input.a, marked: [Number(expected.trim())] }];
   }
   const right = numbers(expected);

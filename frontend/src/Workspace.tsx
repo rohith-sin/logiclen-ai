@@ -272,7 +272,7 @@ export function Workspace({ problem, problems, startWithExample, onLeave }: Prop
       ? "Running your logic and your code on hundreds of inputs…"
       : playing
         ? saved
-          ? "Sarvam AI cannot answer now, so the logic is its earlier answer to this example. The comparison runs now."
+          ? `Sarvam AI cannot answer now, so the logic is ${example?.writtenByHand ? "written by hand" : "its earlier answer"} for this example. The comparison runs now.`
           : "Playing an example student. Everything here is a real run."
         : missing.length
           ? `To continue, ${missing.join(" and ")}.`

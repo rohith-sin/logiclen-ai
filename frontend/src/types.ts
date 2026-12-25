@@ -252,14 +252,18 @@ export interface LogicStepSpec {
 }
 
 /** What kind of algorithm it is, which decides how its runs are drawn. */
-export type Shape = "scan" | "find" | "two_best" | "halving" | "sort";
+export type Shape = "scan" | "collect" | "find" | "two_best" | "halving" | "sort";
 
 export interface Problem {
   id: string;
   title: string;
   statement: string;
   constraints: string[];
+  /** The part of the library that lists it. */
+  concept: string;
   difficulty: "Easy" | "Medium" | "Hard";
+  /** The kinds of mistake that are easy to make in it. */
+  practises: Area[];
   topics: string[];
   shape: Shape;
   steps: LogicStepSpec[];

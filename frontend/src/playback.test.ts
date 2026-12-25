@@ -5,7 +5,14 @@ import type { Replay, Shape } from "./types";
 
 // Real answers of the backend. A backend test checks that they are up to date.
 const replays = fixtures as unknown as Record<keyof typeof fixtures, Replay>;
-const SHAPES: Record<string, Shape> = { "linear-search": "find", "binary-search": "halving", "bubble-sort": "sort" };
+const SHAPES: Record<string, Shape> = {
+  "linear-search": "find",
+  "last-occurrence": "find",
+  "binary-search": "halving",
+  "bubble-sort": "sort",
+  "sum-of-array": "collect",
+  "count-even": "collect",
+};
 const final = (replay: Replay) => replay.frames.length - 1;
 
 test("the example shows the skipped element and the condition behind it", () => {
@@ -90,4 +97,22 @@ test("sorting counts rounds and not the loop that prints", () => {
   expect(end.output.trim()).toBe("1 2 4 5");
   expect(end.array).toEqual([1, 2, 4, 5]);
   expect(panelAt(replay, "expected", 0, "sort").array).toEqual([5, 1, 4, 2]);
+});
+
+test("a search from the right only skips what it has left behind", () => {
+  const replay = replays["last-occurrence"]; // 3 is at 0 and 2 in [3, 1, 3, 7]
+  expect(replay.splits).toEqual([]);
+  replay.frames.forEach((_, index) => {
+    expect(panelAt(replay, "code", index, "find").skipped.size).toBe(0);
+  });
+  expect(panelAt(replay, "code", final(replay), "find")).toMatchObject({ answer: 2, output: "2" });
+});
+
+test("a total grows step by step, and the split shows where it stops growing", () => {
+  const replay = replays["sum-of-array"]; // the code replaces the total
+  const at = replay.splits[0]!.frame;
+  expect(panelAt(replay, "intended", at, "collect").answer).toBe(11);
+  expect(panelAt(replay, "code", at, "collect").answer).toBe(7);
+  expect(panelAt(replay, "expected", final(replay), "collect").output).toBe("17");
+  expect(panelAt(replay, "code", final(replay), "collect").output.trim()).toBe("5");
 });

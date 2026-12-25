@@ -181,6 +181,8 @@ function achievementsOf(attempts: Attempt[], problems: number): Achievement[] {
     }
     before.set(problem, [...earlier, attempt]);
   }
+  // It was every problem when there were five. New problems must not take it away again.
+  const masters = Math.max(Math.min(problems, 5), 1);
   const make = (id: string, count: string, name: string, goal: string, need: number): Achievement => {
     const got = days.get(count) ?? [];
     return { id, name, goal, need, have: Math.min(got.length, need), day: got[need - 1] ?? null };
@@ -189,7 +191,7 @@ function achievementsOf(attempts: Attempt[], problems: number): Achievement[] {
     make("first", "solved", "First Solution", "Solve any problem, with your logic and your code both passing.", 1),
     make("hunter", "bugs", "Bug Hunter", "Fix a mistake in your code on three problems.", 3),
     make("boundary", "loop", "Boundary Breaker", "Fix a mistake in a loop boundary.", 1),
-    make("logic", "logic", "Logic Master", "Explain the logic of every problem correctly.", Math.max(problems, 1)),
+    make("logic", "logic", "Logic Master", `Explain the logic of ${masters} problems correctly.`, masters),
     make("comeback", "comeback", "Comeback", "Solve a problem after three wrong attempts on it.", 1),
     make("learner", "days", "Consistent Learner", "Practise seven days in a row.", 7),
   ];
@@ -267,14 +269,10 @@ export function progressOf(attempts: Attempt[], problems: number, today = dayOf(
   };
 }
 
-/** Problems where each kind of mistake is easy to make. */
-const PRACTICE: Partial<Record<Area, string[]>> = {
-  loop: ["binary-search", "bubble-sort", "linear-search"],
-  start: ["second-largest", "largest-element"],
-  comparison: ["second-largest", "bubble-sort"],
-  update: ["bubble-sort", "second-largest"],
-  output: ["linear-search"],
-};
+const LEVELS = ["Easy", "Medium", "Hard"];
+
+/** Easier problems first. Problems of the same difficulty keep their order. */
+export const byDifficulty = (a: Problem, b: Problem) => LEVELS.indexOf(a.difficulty) - LEVELS.indexOf(b.difficulty);
 
 /** What to do next, from what really happened. */
 export function advise({ attempts, open, solved, areas }: Progress, problems: Problem[]): Advice | null {
@@ -285,12 +283,13 @@ export function advise({ attempts, open, solved, areas }: Progress, problems: Pr
   }
   const left = problems.filter(({ id }) => !solved.has(id));
   const area = areas.find((entry) => entry.area !== "other")?.area;
-  const practice = area && left.find(({ id }) => PRACTICE[area]?.includes(id));
+  const practice = area && left.find(({ practises }) => practises.includes(area));
   if (practice) {
     return { problem: practice, retry: false, reason: `It is good practice for ${AREAS[area].name.toLowerCase()}, your most frequent mistake.` };
   }
-  if (left[0]) {
-    return { problem: left[0], retry: false, reason: attempts.length ? "You have not solved this one yet." : "A good first problem." };
+  const [easiest] = [...left].sort(byDifficulty);
+  if (easiest) {
+    return { problem: easiest, retry: false, reason: attempts.length ? "You have not solved this one yet." : "A good first problem." };
   }
   const latest = new Map(attempts.map(({ problem, at }) => [problem, at]));
   const oldest = find([...latest].sort((a, b) => a[1].localeCompare(b[1]))[0]?.[0]);

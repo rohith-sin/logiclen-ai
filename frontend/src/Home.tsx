@@ -1,12 +1,12 @@
-import { BookOpen, BrainCircuit, Check, LayoutDashboard, List, Play, Settings as Cog, Trophy, type LucideIcon } from "lucide-react";
+import { BookOpen, BrainCircuit, LayoutDashboard, List, Play, Settings as Cog, Trophy, type LucideIcon } from "lucide-react";
 import { HeroDemo } from "./components/HeroDemo";
 import { Wordmark } from "./components/Logo";
 import { VERSIONS } from "./content";
 import { Achievements } from "./pages/Achievements";
 import { Dashboard } from "./pages/Dashboard";
+import { Library } from "./pages/Library";
 import { MistakeMemory } from "./pages/MistakeMemory";
 import { Settings } from "./pages/Settings";
-import { showInput } from "./parseInput";
 import type { Progress } from "./progress";
 import { useProgress } from "./useProgress";
 import type { Problem, Version } from "./types";
@@ -70,7 +70,9 @@ export function Home({ page, problems, error, onRetry }: Props) {
 }
 
 function Page({ page, progress, problems, error, onRetry }: Props & { progress: Progress }) {
-  const library = <Library problems={problems} error={error} onRetry={onRetry} solved={progress.solved} />;
+  const library = (
+    <Library page={page === "problems"} problems={problems} error={error} onRetry={onRetry} progress={progress} />
+  );
   if (page === "how") return <HowItWorks />;
   if (page === "problems") return library;
   if (page === "settings") return <Settings progress={progress} />;
@@ -113,75 +115,6 @@ function Hero() {
         <HeroDemo />
       </div>
     </section>
-  );
-}
-
-function Library({ problems, error, onRetry, solved }: Omit<Props, "page"> & { solved: Set<string> }) {
-  return (
-    <section aria-labelledby="library-title" className={`${WIDTH} py-10 lg:py-12`}>
-      <h2 id="library-title" className="mb-5 text-2xl font-semibold tracking-tight">
-        Choose a problem
-      </h2>
-      {error ? (
-        <p className="flex flex-wrap items-center gap-3 text-error">
-          {error}
-          <button className="btn" onClick={onRetry}>
-            Try again
-          </button>
-        </p>
-      ) : problems === null ? (
-        <p className="text-soft">Loading problems…</p>
-      ) : (
-        <div className="space-y-4">
-          {problems.map((problem) => (
-            <ProblemCard key={problem.id} problem={problem} solved={solved.has(problem.id)} />
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-const DIFFICULTY = {
-  Easy: "border-expected/60 text-expected",
-  Medium: "border-warning/60 text-warning",
-  Hard: "border-error/60 text-error",
-};
-
-function ProblemCard({ problem, solved }: { problem: Problem; solved: boolean }) {
-  return (
-    <article className="grid items-center gap-x-10 gap-y-5 rounded-lg border border-line bg-panel p-5 transition-colors hover:border-edge sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
-      <div>
-        <ul aria-label="Difficulty and topics" className="mb-2.5 flex flex-wrap gap-2 text-[13px]">
-          <li className={`rounded border px-2 py-0.5 ${DIFFICULTY[problem.difficulty]}`}>
-            {problem.difficulty}
-          </li>
-          {problem.topics.map((topic) => (
-            <li key={topic} className="rounded border border-transparent bg-raised px-2 py-0.5">
-              {topic}
-            </li>
-          ))}
-          {solved && (
-            <li className="flex items-center gap-1 px-1 py-0.5 text-expected">
-              <Check size={14} aria-hidden /> Solved
-            </li>
-          )}
-        </ul>
-        <h3 className="text-xl font-semibold tracking-tight">{problem.title}</h3>
-        <p className="mt-1 max-w-[60ch] text-soft">{problem.statement}</p>
-      </div>
-      <p className="font-mono text-[15px]">
-        {showInput(problem.example)} <span className="px-1.5 font-sans text-soft">prints</span>{" "}
-        {problem.example_output}
-      </p>
-      <a
-        href={`#/solve/${problem.id}`}
-        className="btn btn-main"
-        aria-label={`Solve ${problem.title}`}
-      >
-        Solve
-      </a>
-    </article>
   );
 }
 

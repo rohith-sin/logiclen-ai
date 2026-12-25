@@ -146,6 +146,16 @@ test("Try example still compares when the Sarvam allowance is used up, and says 
   expect(await screen.findByText(usedUp.detail)).toBeTruthy();
 }, 20000);
 
+test("an example that Sarvam has not read says that a person wrote its logic", async () => {
+  replies["/problems"] = [problems];
+  replies["/intent"] = [0, 1].map(() => Response.json({ detail: "Used up." }, { status: 503 }));
+  replies["/compare"] = [REPORT];
+  await open("#/solve/sum-of-array/example");
+  expect(await screen.findByRole("heading", { name: REPORT.summary }, { timeout: 15000 })).toBeTruthy();
+  expect(screen.getByText(/this example uses logic that was written by hand/)).toBeTruthy();
+  expect(screen.queryByText(/it read earlier/)).toBeNull();
+}, 20000);
+
 test("the saved answer is never used for a student's own explanation", async () => {
   replies["/intent"] = [Response.json({ detail: "Used up for today." }, { status: 503 })];
   const user = await open();
