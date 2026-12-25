@@ -19,7 +19,7 @@ export function Progress({ stages }: { stages: Stage[] }) {
           {index > 0 && (
             <span
               aria-hidden
-              className={`h-0.5 w-3 rounded-full transition-colors duration-300 sm:w-6 ${stages[index - 1]!.done ? "bg-thinking" : "bg-line"}`}
+              className={`h-0.5 w-3 rounded-full transition-colors duration-300 max-[359px]:hidden sm:w-6 ${stages[index - 1]!.done ? "bg-thinking" : "bg-line"}`}
             />
           )}
           <span

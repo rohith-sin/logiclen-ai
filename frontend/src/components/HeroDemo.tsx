@@ -25,7 +25,7 @@ export function HeroDemo() {
 
   return (
     <figure className="rounded-lg border border-line bg-panel">
-      <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 border-b border-line px-4 py-2.5">
         <code className="font-mono text-[12px] whitespace-nowrap text-soft sm:text-[14px]">
           for (int i = 1; <mark className="mistake-text bg-transparent text-ink">i &lt; n-1</mark>; i++)
         </code>

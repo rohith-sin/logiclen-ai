@@ -62,7 +62,7 @@ export function Home({ page, problems, error, onRetry }: Props) {
           You are a guest. There is nothing to sign up for, and your progress stays in this browser.
         </p>
       </nav>
-      <main key={page} className="min-h-0 flex-1 overflow-y-auto">
+      <main key={page} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto focus-visible:-outline-offset-2">
         <Page page={page} progress={progress} problems={problems} error={error} onRetry={onRetry} />
       </main>
     </div>
@@ -92,7 +92,7 @@ function Hero() {
     <section className="relative border-b border-line">
       <div aria-hidden className="array-columns absolute inset-y-0 right-0 hidden w-[46%] lg:block" />
       <div
-        className={`${WIDTH} relative grid items-center gap-x-14 gap-y-9 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:py-14 2xl:py-20`}
+        className={`${WIDTH} relative grid grid-cols-[minmax(0,1fr)] items-center gap-x-14 gap-y-9 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:py-14 2xl:py-20`}
       >
         <div>
           <h1 className="text-[2.5rem] leading-[1.06] font-bold tracking-[-0.03em] text-balance sm:text-[3.4rem] lg:text-[2.9rem] xl:text-[3.6rem]">
