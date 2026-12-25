@@ -128,7 +128,7 @@ def test_example_from_the_brief():
     )  # fmt: skip
     split = finding.divergence
     assert (split.kind, split.element) == ("not_checked", 3)
-    assert split.message == "Your code never checks a[3]."
+    assert split.message == "Your code does not read a[3] on this input."
     code_run = report.runs.code.result
     stop = code_run.steps[split.other_at.step]
     assert (stop.expression, stop.condition.result, stop.line) == ("i < n - 1", False, 3)

@@ -71,7 +71,7 @@ Only the latest stage counts.
 ### Day 4: Monday 28 December (polish)
 
 - [ ] Finish the language matrix
-- [ ] Error, loading and empty states; mobile layout
+- [x] Error, loading and empty states; mobile layout (done early, on 25 December)
 - [ ] README complete and tested from a fresh clone
 - [ ] Submit Sarvam product feedback
 
@@ -88,7 +88,7 @@ Only the latest stage counts.
 
 | Date (IST) | Committed and pushed | Main commit | Hash | Estimated points |
 | --- | --- | --- | --- | --- |
-| 25 Dec | [x] | Add voice explanations with Saaras | `c2cc6e4` | 5 |
+| 25 Dec | [x] | Phases 1 to 5: intent extraction, voice, C interpreter, comparison (`3d679c0`), then the coding workspace | `git log` | 5 |
 | 26 Dec | [ ] | | | 0 |
 | 27 Dec | [ ] | | | 0 |
 | 28 Dec | [ ] | | | 0 |
@@ -181,7 +181,7 @@ All 40 points are for work already in the public repository. No language points 
 - **Sarvam products:** Sarvam 105B, Saaras
 - **Live link and demo video:** leave empty for now
 
-> LogicLens AI helps programming students see whether a wrong program comes from a wrong idea or a wrong implementation. The first two parts work for "largest element in an array". Saaras turns a spoken explanation into a transcript that the student checks, and Sarvam 105B turns the confirmed text into structured intended logic. It is tested with synthetic Telugu, Tamil, Hindi and English speech so far. It keeps the student's mistakes, quotes their own words for each step and asks about anything they left out. A restricted interpreter now also runs the student's C code and records every step, without correcting it. A deterministic engine then compares the two with a verified solution, says whether the mistake is in the thinking or the code, and finds the smallest input that shows it. Next: the coding workspace.
+> LogicLens AI helps programming students see whether a wrong program comes from a wrong idea or a wrong implementation. The first two parts work for "largest element in an array". Saaras turns a spoken explanation into a transcript that the student checks, and Sarvam 105B turns the confirmed text into structured intended logic. It is tested with synthetic Telugu, Tamil, Hindi and English speech so far. It keeps the student's mistakes, quotes their own words for each step and asks about anything they left out. A restricted interpreter now also runs the student's C code and records every step, without correcting it. A deterministic engine then compares the two with a verified solution, says whether the mistake is in the thinking or the code, and finds the smallest input that shows it. A web workspace brings this together: students speak or type, confirm their logic, write C and get a report with the exact line and input behind each mistake. Next: an animated view of all three runs.
 
 ### Leaderboard update log
 
@@ -225,7 +225,7 @@ Accepted platforms: X, LinkedIn, Instagram, Threads, YouTube, Facebook, Bluesky,
 
 - [ ] Hosting chosen and app deployed
 - [ ] API key stored as a server-side environment variable, never sent to the browser
-- [ ] Rate limits and input size limits protect the Sarvam credits
+- [x] Rate limits and input size limits protect the Sarvam credits
 - [ ] Link opens in a private window with no login to our accounts
 - [ ] Main feature works on the live link, on desktop and on a phone
 - [ ] Microphone permission works over HTTPS (if voice input is used)

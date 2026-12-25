@@ -5,8 +5,19 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import Settings
 from app.intent import IntentExtractor
+from app.limits import Limits
 from app.main import app, get_extractor
+
+@pytest.fixture(autouse=True)
+def fresh_limits(monkeypatch):
+    """Each test starts with its own unused request limits."""
+    fresh = Limits(Settings(_env_file=None))
+    monkeypatch.setattr("app.limits.limits", fresh)
+    monkeypatch.setattr("app.main.limits", fresh)
+    return fresh
+
 
 PARTIAL = "First element ni maximum ga consider chesi remaining elements anni compare chestha."
 

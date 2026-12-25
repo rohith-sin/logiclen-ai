@@ -26,9 +26,12 @@ class Problem(BaseModel):
     id: str
     title: str
     statement: str
+    difficulty: Literal["Easy", "Medium", "Hard"]
+    topics: list[str]
     variables: dict[str, str]
     inputs: list[InputSpec]
     example: dict[str, int | list[int]]
+    example_output: str
 
     def bind(self, values: dict[str, int | list[int]]) -> dict[str, int | list[int]]:
         """Check a test input and return every variable the code starts with."""
@@ -59,6 +62,8 @@ PROBLEMS: dict[str, Problem] = {
             id="largest-element",
             title="Largest Element in an Array",
             statement="Given an array of n integers (n >= 1), print its largest element.",
+            difficulty="Easy",
+            topics=["Arrays", "Loops"],
             variables={
                 "a": "the input array, indexed from 0",
                 "n": "the number of elements",
@@ -67,6 +72,7 @@ PROBLEMS: dict[str, Problem] = {
             },
             inputs=[InputSpec(name="a", kind="array", length_name="n")],
             example={"a": [3, 5, 2, 9]},
+            example_output="9",
         )
     ]
 }

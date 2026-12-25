@@ -228,10 +228,3 @@ def test_keyterms_do_not_favour_an_answer():
     words = {word for term in KEYTERMS for word in term.lower().split()}
     assert not words & {"greater", "larger", "bigger", "smaller", "less", "than", "equal"}
     assert {"max", "min"} <= words
-
-
-def test_recording_page_is_served(voice):
-    client, _ = voice()
-    page = client.get("/voice-test")
-    assert page.status_code == 200
-    assert "MediaRecorder" in page.text

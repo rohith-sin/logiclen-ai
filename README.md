@@ -20,7 +20,8 @@ Built by [Rohith Singothu](https://github.com/rohith-sin) for the Sarvam AI Year
 | Voice explanations in Telugu, Tamil, Hindi and English (Saaras) | Working, tested with synthetic speech and one Telugu speaker |
 | Running and tracing the student's C code | Working for a small subset of C |
 | Three-way comparison and counterexamples | Working for largest element |
-| Coding workspace and animated visualisation | Planned |
+| Coding workspace with voice, editor and report | Working for largest element |
+| Animated side-by-side execution | Planned |
 | Spoken feedback in the student's language | Planned |
 
 The first supported problem is *Largest Element in an Array*.
@@ -59,7 +60,7 @@ Every expression is also checked against a small C-like syntax. Malformed model 
 
 Silence, noise and unclear speech are rejected with a message, so the student is never shown words they did not say.
 
-To try it, start the server and open <http://127.0.0.1:8000/voice-test>.
+To try it, choose Speak in the workspace.
 
 ## How C code is run
 
@@ -93,10 +94,17 @@ The three versions are run by the same interpreter on the same inputs, over 550 
 For each mistake the report gives:
 
 - the simplest input found that shows it, such as `[1, 2]`
-- the first point where two versions part, such as "Your code never checks a[1]", with the step and line in both traces
+- the cause, such as "Your loop stops before the final element", with the line and condition behind it
+- what happened on that input, such as "index 1 is skipped because `i < n - 1` is `1 < 1`, which is false"
+- how many of the tested inputs were affected, and what they have in common if there is an exact pattern
+- the first point where two versions part, with the step and line in both traces
 - for conceptual mistakes, which steps of the logic need another look
 
-No language model takes part in the verdict, and the same request always gives the same report. If the logic is unclear, the student is asked first and nothing about the answer is revealed.
+Explanations are built from recorded runs. A general cause is stated only when runs on arrays of several lengths show the same thing. Otherwise the report describes that one input. If the thinking and the code are both wrong, each mistake gets its own input where possible, so one does not hide the other.
+
+The report says how many inputs each version passed. It does not claim that a solution is proven right.
+
+No language model takes part in the verdict or the explanations, and the same request always gives the same report. If the logic is unclear, the student is asked first and nothing about the answer is revealed.
 
 ## Setup
 
@@ -115,6 +123,8 @@ source .venv/bin/activate       # macOS or Linux
 .venv\Scripts\Activate.ps1      # Windows PowerShell
 ```
 
+You also need Node.js 22 or later for the workspace.
+
 Install the packages, then copy `.env.example` to `.env` and add your key to it. Git ignores `.env`.
 
 ```bash
@@ -123,7 +133,30 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload
 ```
 
-Open <http://127.0.0.1:8000/docs> to try the API in a browser.
+In a second terminal, start the workspace:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173> and choose **Try example** to see the whole flow. No account is needed. The API can be tried on its own at <http://127.0.0.1:8000/docs>.
+
+## Request limits
+
+These protect the Sarvam credits. All of them can be changed in `.env`.
+
+| Limit | Default |
+| --- | --- |
+| Sarvam 105B calls a day, everyone together | 600 |
+| Saaras calls a day, everyone together | 150 |
+| Sarvam 105B calls a minute, everyone together | 40 |
+| Sarvam calls a day, one visitor | 80 |
+| Explanations and recordings a minute, one visitor | 8 |
+| Code runs and comparisons a minute, one visitor | 40 |
+
+Days start at midnight, India time. A model call that is repeated because its answer was unusable counts again. Counts are kept in memory, so they reset when the server restarts, and they cover one server process. Visitors are told apart by address, so people sharing a network share a limit.
 
 ## API
 
@@ -185,7 +218,7 @@ Compare confirmed logic with code. Send the `intended_algorithm` from `/api/v1/i
 
 `input` is optional. The report includes `verdict`, `findings` and `runs`, which holds all three traces on one input.
 
-Failed requests have a readable `detail` and a stable `code`, such as `no_speech`, `unclear_speech`, `too_long` or `unsupported_format`.
+Failed requests have a readable `detail` and a stable `code`, such as `no_speech`, `unclear_speech`, `too_long` or `unsupported_format`. Limited requests return 429 or 503 with a `Retry-After` header.
 
 Intent request:
 
@@ -216,6 +249,8 @@ Run these from `backend`:
 pytest            # fast, no network or API key needed
 pytest -m live    # calls the real Sarvam API and uses a few credits
 ```
+
+Run `npm test` from `frontend` to test the workspace.
 
 The live tests cover written English, romanised Telugu-English and Telugu script, and spoken Telugu, Telugu-English, Tamil-English, Hindi-English and English. Several explanations contain deliberate mistakes that must be kept.
 

@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", "Nirmala UI", "Noto Sans Telugu", "Noto Sans Tamil",
+    "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", Consolas, monospace;
+
+  --color-ground: #17181e;
+  --color-panel: #1e2028;
+  --color-raised: #282b35;
+  --color-line: #373b48;
+  --color-edge: #747a8c; /* borders of controls, 3:1 on every background */
+  --color-ink: #eceef4;
+  --color-soft: #a9aebd;
+
+  /* Each colour has one meaning everywhere. */
+  --color-expected: #3ecf8e;
+  --color-thinking: #a283ff;
+  --color-code: #3fd0e6;
+  --color-error: #ff7d6b;
+  --color-warning: #f2b544;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  color-scheme: dark;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+/* Headings that only receive focus from code do not need an outline. */
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-line
+      bg-raised px-3.5 py-2 font-medium transition-[background-color,border-color,transform]
+      duration-150 hover:border-soft active:translate-y-px disabled:cursor-not-allowed
+      disabled:opacity-45 disabled:hover:border-line disabled:active:translate-y-0;
+  }
+  .btn-main {
+    @apply border-thinking bg-thinking font-semibold text-ground hover:border-[#b8a0ff]
+      hover:bg-[#b8a0ff] disabled:border-line disabled:bg-raised disabled:font-medium
+      disabled:text-soft disabled:opacity-100 disabled:hover:bg-raised;
+  }
+  .btn-large {
+    @apply px-6 py-3 text-base;
+  }
+  .btn-quiet {
+    @apply border-transparent bg-transparent px-2 text-soft hover:border-transparent hover:text-ink;
+  }
+  .field {
+    @apply w-full rounded-md border border-edge bg-ground px-3 py-2 placeholder:text-soft/85
+      focus:border-thinking focus:outline-none read-only:opacity-70;
+  }
+}
+
+/* Students must see the characters they type, so "<=" is never drawn as one sign. */
+.font-mono {
+  font-variant-ligatures: none;
+}
+
+/* The columns of an array, as in the execution diagrams. */
+.array-columns {
+  background-image: linear-gradient(to right, var(--color-raised) 1px, transparent 1px);
+  background-size: 74px 100%;
+}
+
+.mistake-text {
+  border-bottom: 2px solid var(--color-error);
+}
+
+.mistake-line {
+  background: color-mix(in srgb, var(--color-error) 18%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

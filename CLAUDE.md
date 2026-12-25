@@ -36,7 +36,7 @@ From these, identify conceptual mistakes, implementation mistakes, both together
 | Backend | Python, FastAPI, Pydantic | In use |
 | C execution | pycparser and a restricted interpreter with tracing | In use |
 | Comparison | Deterministic engine with counterexamples | In use |
-| Frontend | React, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide React, Monaco Editor, custom SVG animation | Phase 5 |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide React, Monaco Editor, custom SVG animation | In use |
 | Data | Supabase, with a guest mode for judges | Phase 8 |
 | Hosting | Vercel (frontend), Render (backend) | Phase 9 |
 
@@ -46,9 +46,10 @@ Inside `execution/`, code flows one way: `source.py` (comments, headers) → `ch
 - To support more C, add it to the checker and the interpreter together, with tests.
 - To add a problem, add its `inputs` in `problems.py`. The engine needs no change.
 
-Inside `comparison/`: `logic.py` writes the six intent steps as C, `inputs.py` lists test inputs simplest first, `engine.py` decides the verdict from behaviour, and `divergence.py` matches traces by array element.
+Inside `comparison/`: `logic.py` writes the six intent steps as C, `inputs.py` lists test inputs simplest first, `engine.py` decides the verdict from behaviour, `divergence.py` matches traces by array element, and `explain.py` states the cause.
 
 - Only `comparison/` may import `reference.py`. A test checks that the extraction prompt never contains the answer.
+- Every explanation must come from a trace or from counts over the tested inputs. State a general cause only if runs on several array lengths confirm it, and never say "correct" or "right" for something that was only tested. Add a case to `test_explain.py` for each new kind of cause.
 - Return no findings, traces or reference while the student's logic is unclear or their code cannot run.
 - `write_c` and the element matching fit problems with one loop over one array. Problems with more loops need their own versions.
 
@@ -64,7 +65,14 @@ Backend modules in `backend/app`:
 | `execution/` | Checks and interprets student C code and records the trace. No Sarvam imports |
 | `comparison/` | Runs all three versions, decides the verdict, finds counterexamples. Holds the reference solutions |
 | `errors.py` | Maps upstream failures to safe messages |
-| `static/voice-test.html` | Temporary developer page, replaced by the workspace in Phase 5 |
+| `limits.py` | Request limits and the daily Sarvam allowance, in memory. Every paid call must go through `limits.spend` |
+
+In `frontend/src`: `App.tsx` (hash routes), `Home.tsx` (sidebar shell), `Workspace.tsx` (all workspace state and the example), `api.ts` (all requests), and `components/`.
+
+- Any edit to the explanation or code clears the logic, confirmation or report that depended on it.
+- Answers to our questions are added to the explanation as the student's words only. Never add the question text.
+- "Try example" makes real requests. Never replace it with saved results.
+- Colour tokens are in `index.css`. Do not use other colours.
 
 ## Sarvam integrations
 
@@ -90,11 +98,11 @@ Deep charcoal theme, Inter and JetBrains Mono. A dashboard with a sidebar, and a
 
 | Colour | Meaning |
 | --- | --- |
-| Violet | Main accent; "Your thinking" panel |
+| Violet | Main accent and primary buttons; "Your thinking" panel |
 | Cyan | Second accent; "Your code" panel |
 | Emerald | Correct logic; "Expected logic" panel |
-| Amber | Conceptual error |
-| Coral | Implementation error |
+| Coral | Errors |
+| Amber | Warnings and steps that need an answer |
 
 ## Roadmap
 
@@ -112,7 +120,7 @@ Work on one phase at a time and stop for Rohith's review after each.
 
 ## Working rules
 
-- Run `pytest` in `backend` before every commit. Run `pytest -m live` after changing prompts or Sarvam calls. Keep live runs under 60 chat requests a minute.
+- Run `pytest` in `backend`, and `npm test` and `npm run build` in `frontend`, before every commit. Run `pytest -m live` after changing prompts or Sarvam calls. Keep live runs under 60 chat requests a minute.
 - Ask Rohith before every commit, push, public post or leaderboard form.
 - Commits are authored and committed by Rohith Singothu only, with no AI co-author trailers. Check both before pushing.
 - Never commit credentials or recordings. The API key lives in `.env`.

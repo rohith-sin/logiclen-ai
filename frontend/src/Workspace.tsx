@@ -1,0 +1,343 @@
+import { ArrowLeft, LoaderCircle, PanelLeftClose, PanelLeftOpen, ScanSearch } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as api from "./api";
+import type { Focus } from "./components/CodeEditor";
+import { CodePanel } from "./components/CodePanel";
+import { Logo } from "./components/Logo";
+import { Progress } from "./components/Progress";
+import { ReportView } from "./components/ReportView";
+import { ThinkingPanel, type ThinkingTask } from "./components/ThinkingPanel";
+import { EXAMPLE } from "./content";
+import type { CodeProblem, Execution, Logic, Problem, Report } from "./types";
+
+const messageOf = (error: unknown) =>
+  error instanceof api.ApiError ? error.message : "Something went wrong. Try again.";
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const hasCode = (code: string) => code.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "").trim() !== "";
+
+interface Props {
+  problem: Problem;
+  startWithExample: boolean;
+  onLeave: () => void;
+}
+
+export function Workspace({ problem, startWithExample, onLeave }: Props) {
+  const [explanation, setExplanation] = useState("");
+  const [heard, setHeard] = useState<{ text: string; note: string } | null>(null);
+  const [logic, setLogic] = useState<Logic | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [task, setTask] = useState<ThinkingTask>(null);
+  const [thinkingError, setThinkingError] = useState<string | null>(null);
+
+  const [code, setCode] = useState("");
+  const [problems, setProblems] = useState<CodeProblem[]>([]);
+  const [result, setResult] = useState<Execution | null>(null);
+  const [running, setRunning] = useState(false);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [focus, setFocus] = useState<Focus | null>(null);
+
+  const [report, setReport] = useState<Report | null>(null);
+  const [showReport, setShowReport] = useState(false);
+  const [analysing, setAnalysing] = useState(false);
+  const [analyseError, setAnalyseError] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [showProblem, setShowProblem] = useState(true);
+
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
+
+  const clearReport = () => {
+    setReport(null);
+    setShowReport(false);
+    setAnalyseError(null);
+    setFocus(null);
+  };
+  const clearLogic = () => {
+    setLogic(null);
+    setConfirmed(false);
+    setThinkingError(null);
+    clearReport();
+  };
+
+  const changeCode = useCallback((next: string) => {
+    setCode(next);
+    setProblems([]);
+    setResult(null);
+    setCodeError(null);
+    clearReport();
+  }, []);
+
+  const read = async (text: string): Promise<Logic | null> => {
+    setExplanation(text);
+    clearLogic();
+    setTask("reading");
+    try {
+      const found = await api.readLogic(problem.id, text);
+      if (!open.current) return null;
+      setLogic(found);
+      return found;
+    } catch (error) {
+      setThinkingError(messageOf(error));
+      return null;
+    } finally {
+      setTask(null);
+    }
+  };
+
+  const hear = async (audio: Blob, language: string) => {
+    clearLogic();
+    setTask("transcribing");
+    try {
+      const { transcript, warnings } = await api.transcribe(audio, language);
+      setExplanation(transcript);
+      setHeard({
+        text: transcript,
+        note: warnings.includes("language_mismatch")
+          ? "This is not the language you chose, so check it carefully."
+          : warnings.includes("check_carefully")
+            ? "The speech was not very clear, so check it carefully."
+            : "",
+      });
+    } catch (error) {
+      setThinkingError(messageOf(error));
+    } finally {
+      setTask(null);
+    }
+  };
+
+  const run = async (input: number[]) => {
+    setRunning(true);
+    setCodeError(null);
+    setResult(null);
+    try {
+      const done = await api.runCode(problem.id, code, input);
+      setResult(done);
+      setProblems(done.code_errors);
+    } catch (error) {
+      setCodeError(messageOf(error));
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const analyse = async (meant: Logic, written: string) => {
+    clearReport();
+    setAnalysing(true);
+    try {
+      const next = await api.analyse(problem.id, meant, written);
+      if (!open.current) return;
+      if (next.verdict === "code_cannot_run") {
+        setResult(null);
+        setProblems(next.code_errors);
+        setAnalyseError(next.summary);
+      } else if (next.verdict === "unclear_explanation") {
+        setLogic({ ...meant, ambiguities: next.questions });
+        setConfirmed(false);
+        setAnalyseError(next.summary);
+      } else {
+        setReport(next);
+        setShowReport(true);
+      }
+    } catch (error) {
+      setAnalyseError(messageOf(error));
+    } finally {
+      setAnalysing(false);
+    }
+  };
+
+  /** The whole real flow for an example student, with pauses so it can be followed. */
+  const playExample = async () => {
+    setPlaying(true);
+    setShowReport(false);
+    setHeard(null);
+    changeCode(EXAMPLE.code);
+    const found = await read(EXAMPLE.explanation);
+    if (found && !found.ambiguities.length && open.current) {
+      await wait(1600);
+      setConfirmed(true);
+      await wait(700);
+      if (open.current) await analyse(found, EXAMPLE.code);
+    }
+    setPlaying(false);
+  };
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (startWithExample && !started.current) {
+      started.current = true;
+      void playExample();
+    }
+  });
+
+  const locked = playing || analysing;
+  const ready = logic !== null && confirmed && hasCode(code);
+  const missing = [
+    !confirmed && (logic ? "confirm your logic" : "explain your logic"),
+    !hasCode(code) && "write your code",
+  ].filter(Boolean);
+  const stages = [
+    { name: "Explain", done: logic !== null },
+    { name: "Confirm", done: confirmed },
+    { name: "Code", done: hasCode(code) },
+    { name: "Analyse", done: report !== null },
+  ];
+  const status =
+    analyseError ??
+    (analysing
+      ? "Running your logic and your code on hundreds of inputs…"
+      : playing
+        ? "Playing an example student. Everything here is a real run."
+        : missing.length
+          ? `To continue, ${missing.join(" and ")}.`
+          : "Ready. LogicLens will run what you meant and what you wrote.");
+
+  return (
+    <div className="flex h-full flex-col">
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-panel px-3 py-2">
+        <button className="btn btn-quiet" onClick={onLeave} aria-label="Leave the workspace">
+          <ArrowLeft size={18} aria-hidden />
+        </button>
+        <Logo size={26} />
+        <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold lg:flex-none">{problem.title}</h1>
+        <div className="order-last basis-full pb-1 lg:order-none lg:mx-auto lg:basis-auto lg:pb-0">
+          <Progress stages={stages} />
+        </div>
+        {!showReport && (
+          <button
+            className="btn btn-quiet hidden lg:inline-flex"
+            aria-expanded={showProblem}
+            onClick={() => setShowProblem((shown) => !shown)}
+          >
+            {showProblem ? (
+              <PanelLeftClose size={17} aria-hidden />
+            ) : (
+              <PanelLeftOpen size={17} aria-hidden />
+            )}
+            Problem
+          </button>
+        )}
+        <button className="btn" disabled={locked || task !== null} onClick={() => void playExample()}>
+          Try example
+        </button>
+      </header>
+
+      {showReport && report && logic ? (
+        <ReportView
+          report={report}
+          logic={logic}
+          code={code}
+          onBack={() => setShowReport(false)}
+          onFixLogic={clearLogic}
+          onFixCode={(place) => {
+            setFocus(place && { ...place });
+            setShowReport(false);
+          }}
+        />
+      ) : (
+        <>
+          <main
+            className={`grid min-h-0 flex-1 auto-rows-max gap-px overflow-y-auto bg-line lg:gap-3 lg:bg-ground lg:p-3 lg:auto-rows-auto lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden ${
+              showProblem
+                ? "lg:grid-cols-[17rem_minmax(0,1fr)_minmax(0,1.15fr)]"
+                : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+            }`}
+          >
+            <ProblemPanel problem={problem} hidden={!showProblem} />
+            <ThinkingPanel
+              explanation={explanation}
+              heard={heard}
+              logic={logic}
+              confirmed={confirmed}
+              task={task}
+              locked={locked}
+              error={thinkingError}
+              onExplanation={(text) => {
+                setExplanation(text);
+                setThinkingError(null);
+              }}
+              onAudio={(audio, language) => void hear(audio, language)}
+              onError={setThinkingError}
+              onRead={(text) => void read(text)}
+              onConfirm={() => setConfirmed(true)}
+              onEdit={clearLogic}
+            />
+            <CodePanel
+              code={code}
+              problems={problems}
+              focus={focus}
+              result={result}
+              running={running}
+              locked={locked || running}
+              error={codeError}
+              example={problem.example.a}
+              onCode={changeCode}
+              onRun={(input) => void run(input)}
+            />
+          </main>
+          <footer className="flex min-h-[4.5rem] shrink-0 flex-wrap items-center justify-end gap-x-5 gap-y-2 border-t border-line bg-panel px-4 py-3">
+            <p role="status" className={`flex-1 basis-60 ${analyseError ? "text-error" : "text-soft"}`}>
+              {status}
+            </p>
+            {report && (
+              <button className="btn" onClick={() => setShowReport(true)}>
+                Open report
+              </button>
+            )}
+            <button
+              className="btn btn-main btn-large py-2.5"
+              disabled={!ready || locked || running || task !== null}
+              onClick={() => void analyse(logic!, code)}
+            >
+              {analysing ? (
+                <LoaderCircle size={18} className="animate-spin" aria-hidden />
+              ) : (
+                <ScanSearch size={18} aria-hidden />
+              )}
+              Analyse logic
+            </button>
+          </footer>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ProblemPanel({ problem, hidden }: { problem: Problem; hidden: boolean }) {
+  return (
+    <section
+      aria-labelledby="problem-title"
+      className={`bg-panel lg:min-h-0 lg:overflow-y-auto lg:bg-transparent ${hidden ? "lg:hidden" : ""}`}
+    >
+      <header className="flex h-12 items-center border-b-2 border-line px-4 lg:border-b-0 lg:px-2">
+        <h2 id="problem-title" className="text-[16px] font-semibold">
+          Problem
+        </h2>
+      </header>
+      <div className="space-y-5 p-4 lg:px-2 lg:pt-1">
+        <p className="text-[16px] leading-relaxed">{problem.statement}</p>
+        <div>
+          <h3 className="text-soft">Example</h3>
+          <p className="font-mono text-[14px]">a = [{problem.example.a.join(", ")}]</p>
+          <p>
+            prints <span className="font-mono text-[14px]">{problem.example_output}</span>
+          </p>
+        </div>
+        <div>
+          <h3 className="text-soft">Ready for your code</h3>
+          <ul className="space-y-1">
+            {["a", "n"].map((name) => (
+              <li key={name}>
+                <code className="font-mono text-[14px]">{name}</code>, {problem.variables[name]}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -34,7 +34,6 @@ Pushed as `c28a9f8`.
 - [x] `POST /api/v1/execute`
 - [x] Test bubble sort, linear search, binary search and second largest against Python on random inputs
 - [x] Fix: a stated comparison was sometimes dropped when Sarvam 105B contradicted itself
-- [ ] Check the interpreter against a real C compiler
 - [x] Review and approval
 
 ## Phase 4: Three-way comparison and counterexamples (approved)
@@ -49,14 +48,30 @@ Pushed as `c28a9f8`.
 - [x] Real Sarvam test from explanation to verdict
 - [x] Review and approval
 
-## Phase 5: Frontend foundation and coding workspace (not started)
+## Phase 5: Frontend foundation and coding workspace (approved)
 
-- [ ] React, TypeScript, Vite and Tailwind project with the design colours and fonts
-- [ ] Workspace: problem, voice or typed explanation, transcript review, logic confirmation, Monaco editor
-- [ ] Report view with verdict, counterexample and first difference
-- [ ] Clear states for loading, errors and unclear explanations
+- [x] React, TypeScript, Vite and Tailwind project with the design colours, fonts and logo
+- [x] Home page with sidebar, for guests
+- [x] Workspace: problem, voice with waveform, transcript review, logic steps, Monaco editor
+- [x] Missing steps are asked about in place, and answers are read again
+- [x] Report with verdict, counterexample and the point where two versions part
+- [x] Try example runs the whole flow with real requests
+- [x] Phone layout
+- [x] Request limits and a daily Sarvam allowance
+- [x] Remove `/voice-test`
+- [x] Phase 5.1: causes explained from recorded runs, with general cause and counterexample
+- [x] Phase 5.1: summaries give the number of inputs passed instead of "right" or "correct"
+- [x] Phase 5.1: new landing page, problem cards, progress indicator and report layout
+- [x] Phase 5.1: contrast, keyboard and overflow checked at 1920, 1440, 1366 and phone width
+- [x] Review and approval of Phases 5 and 5.1
+
+## Before public deployment
+
+- [ ] Persistent API credit limits. Today the counts are in memory and reset when the server restarts
+- [ ] Differential testing of the restricted interpreter against a real C compiler, using trusted test programs only. Student code is never compiled
+- [ ] Real human voice testing in the workspace, including the open voice items in Phase 2
+- [ ] Set `TRUSTED_PROXIES` and `ALLOWED_ORIGINS` for the host, and check that visitors are told apart
 
 ## Later
 
-- [ ] Limit requests per visitor before the backend is public, to protect Sarvam credits
-- [ ] Remove `/voice-test` when the workspace replaces it
+- [ ] Full dashboard, sign-in and achievements

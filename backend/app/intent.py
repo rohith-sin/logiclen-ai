@@ -4,7 +4,7 @@ import json
 import logging
 import re
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 from sarvamai import SarvamAI
 
@@ -269,10 +269,17 @@ class IntentExtractor:
         self._model = model
         self._timeout = timeout
 
-    def extract(self, problem: Problem, explanation: str) -> IntentResponse:
+    def extract(
+        self,
+        problem: Problem,
+        explanation: str,
+        before_call: Callable[[], None] = lambda: None,
+    ) -> IntentResponse:
+        """Read an explanation. `before_call` runs before every model call and may refuse it."""
         messages = build_messages(problem, explanation)
         attempts = 3
         for attempt in range(attempts):
+            before_call()
             response = self._call(messages)
             choice = response.choices[0]
             try:

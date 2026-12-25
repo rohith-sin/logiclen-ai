@@ -37,6 +37,23 @@ class Divergence(BaseModel):
     message: str
 
 
+class Explanation(BaseModel):
+    """Why two versions part, from recorded runs only."""
+
+    cause: str = Field(description="The general cause. Checked on arrays of several lengths.")
+    example: str = Field(description="What happened on this input, with the values.")
+    scope: str = Field(description="On how many of the tested inputs it happened.")
+    line: int | None = Field(description="The line of the version that is wrong.")
+    expression: str | None = Field(description="The part of that line that decided it.")
+
+
+class Tally(BaseModel):
+    """How often one version gave the expected result."""
+
+    passed: int
+    tested: int
+
+
 class Finding(BaseModel):
     """One mistake, shown on the simplest input found that exposes it."""
 
@@ -46,6 +63,7 @@ class Finding(BaseModel):
     intended_output: str
     code_output: str
     divergence: Divergence
+    explanation: Explanation
     steps_to_review: list[StepName] = Field(
         description="Conceptual mistakes only: the fewest steps of the intended logic that "
         "must change for it to work. Empty if more than two must."
@@ -74,6 +92,8 @@ class ComparisonReport(BaseModel):
     runs: Runs | None = None
     assumptions: list[str] = []
     inputs_tested: int = 0
+    intended_tally: Tally | None = None
+    code_tally: Tally | None = None
     questions: list[Ambiguity] = Field(
         default=[], description="What the student must make clear before a comparison."
     )

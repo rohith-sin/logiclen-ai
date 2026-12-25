@@ -15,6 +15,20 @@ class Settings(BaseSettings):
     sarvam_speech_model: str = "saaras:v4"
     sarvam_timeout_seconds: float = 45
 
+    # At December 2026 prices a full day at these limits costs about 50 rupees: 600 typical
+    # explanations at 0.02 each, and 150 recordings of 30 seconds at 0.25 each.
+    daily_chat_requests: int = 600
+    daily_speech_requests: int = 150
+    chat_requests_per_minute: int = 40  # all visitors together; Sarvam allows 60
+    visitor_sarvam_per_minute: int = 8
+    visitor_sarvam_per_day: int = 80
+    visitor_runs_per_minute: int = 40
+
+    # How many proxies of our own host stand in front of the server (0 when local).
+    trusted_proxies: int = 0
+    # Websites allowed to call the API from a browser, separated by commas.
+    allowed_origins: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

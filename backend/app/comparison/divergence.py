@@ -92,7 +92,7 @@ def find_divergence(baseline: Trace, other: Trace, size: int) -> Divergence:
                 if other.result.runtime_error:
                     break  # it stopped before reaching this element
                 return at(
-                    "not_checked", k, left[k], other.skipped_at(k), f"{them} never checks {name}."
+                    "not_checked", k, left[k], other.skipped_at(k), f"{them} does not read {name} on this input."
                 )
             before, after = baseline.answer_at(left[k]), other.answer_at(right[k])
             if None not in (before, after) and before != after:

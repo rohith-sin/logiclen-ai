@@ -1,10 +1,10 @@
 from functools import lru_cache
-from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from sarvamai import SarvamAI
 
 from .audio import MAX_BYTES, demuxer_for, prepare_audio
@@ -13,6 +13,7 @@ from .config import get_settings
 from .errors import ServiceError
 from .execution import ExecutionResult, execute
 from .intent import IntentExtractor
+from .limits import limit_runs, limit_sarvam, limits
 from .problems import PROBLEMS, Problem
 from .schemas import (
     CompareRequest,
@@ -24,10 +25,15 @@ from .schemas import (
 )
 from .transcription import Transcriber
 
-STATIC = Path(__file__).parent / "static"
-
-app = FastAPI(title="LogicLens AI", version="0.4.0")
+app = FastAPI(title="LogicLens AI", version="0.5.0")
 app.add_middleware(GZipMiddleware, minimum_size=2000)  # traces are long and repetitive
+if origins := [o.strip() for o in get_settings().allowed_origins.split(",") if o.strip()]:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
 
 
 @lru_cache
@@ -59,6 +65,7 @@ def handle_service_error(_: Request, error: ServiceError) -> JSONResponse:
     return JSONResponse(
         status_code=error.status_code,
         content={"detail": error.message, "code": error.code},
+        headers={"Retry-After": str(error.retry_after)} if error.retry_after else None,
     )
 
 
@@ -118,6 +125,7 @@ async def transcribe(
     request: Request,
     response: Response,
     language: SpeechLanguage | None = None,
+    visitor: str = Depends(limit_sarvam),
     transcriber: Transcriber = Depends(get_transcriber),
 ) -> TranscriptResponse:
     """Transcribe a recording of up to 30 seconds, sent as the request body.
@@ -129,7 +137,9 @@ async def transcribe(
     data = await read_audio(request)
 
     def work() -> TranscriptResponse:
-        return transcriber.transcribe(prepare_audio(data, demuxer), language)
+        audio = prepare_audio(data, demuxer)
+        limits.spend(visitor, "speech")  # only audio that is really sent counts
+        return transcriber.transcribe(audio, language)
 
     response.headers["Cache-Control"] = "no-store"
     return await run_in_threadpool(work)
@@ -137,13 +147,19 @@ async def transcribe(
 
 @app.post("/api/v1/intent")
 def extract_intent(
-    body: IntentRequest, extractor: IntentExtractor = Depends(get_extractor)
+    body: IntentRequest,
+    visitor: str = Depends(limit_sarvam),
+    extractor: IntentExtractor = Depends(get_extractor),
 ) -> IntentResponse:
     """Convert a typed or confirmed spoken explanation into the intended algorithm."""
-    return extractor.extract(find_problem(body.problem_id), body.explanation)
+    problem = find_problem(body.problem_id)
+    # One explanation can take up to three calls, and each one counts.
+    return extractor.extract(
+        problem, body.explanation, before_call=lambda: limits.spend(visitor, "chat")
+    )
 
 
-@app.post("/api/v1/execute")
+@app.post("/api/v1/execute", dependencies=[Depends(limit_runs)])
 def execute_code(body: ExecuteRequest) -> ExecutionResult:
     """Run C code in the restricted interpreter and return its trace.
 
@@ -152,7 +168,7 @@ def execute_code(body: ExecuteRequest) -> ExecutionResult:
     return execute(body.code, bind_input(find_problem(body.problem_id), body.input))
 
 
-@app.post("/api/v1/compare")
+@app.post("/api/v1/compare", dependencies=[Depends(limit_runs)])
 def compare_logic(body: CompareRequest) -> ComparisonReport:
     """Compare the confirmed logic and the code with the verified solution.
 
@@ -162,8 +178,3 @@ def compare_logic(body: CompareRequest) -> ComparisonReport:
     if body.input is not None:
         bind_input(problem, body.input)
     return compare(problem, body.intended_algorithm, body.code, body.input)
-
-
-@app.get("/voice-test", include_in_schema=False)
-def voice_test() -> FileResponse:
-    return FileResponse(STATIC / "voice-test.html")

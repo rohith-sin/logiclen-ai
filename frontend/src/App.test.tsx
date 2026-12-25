@@ -1,0 +1,253 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { App } from "./App";
+import { EXAMPLE } from "./content";
+import type { Logic, Report } from "./types";
+
+// Monaco needs a real browser. A plain text box stands in for it here.
+vi.mock("./components/CodeEditor", () => ({
+  default: ({ value, onChange, readOnly, focus }: Record<string, any>) => (
+    <textarea
+      aria-label="Your C code"
+      data-line={focus?.line}
+      value={value}
+      readOnly={readOnly}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  ),
+}));
+
+const said = (expression: string) => ({ evidence: "said", status: "stated" as const, expression });
+const LOGIC: Logic = {
+  initialisation: said("max = a[0]"),
+  loop_start: said("i = 1"),
+  loop_end_condition: said("i <= n - 1"),
+  comparison: said("a[i] > max"),
+  update: said("max = a[i]"),
+  output: said("print(max)"),
+  ambiguities: [],
+};
+const UNCLEAR: Logic = {
+  ...LOGIC,
+  comparison: { evidence: null, status: "missing", expression: null },
+  ambiguities: [
+    { step: "comparison", reason: "not_specified", question: "What exact condition do you check for each element?", readings: [] },
+  ],
+};
+const REPORT: Report = {
+  verdict: "implementation",
+  summary: "Your intended logic passed all 568 tested inputs, but your code failed 141 of them.",
+  findings: [
+    {
+      kind: "implementation",
+      input: { a: [1, 2] },
+      expected_output: "2",
+      intended_output: "2",
+      code_output: "1",
+      steps_to_review: [],
+      explanation: {
+        cause: "Your loop stops before the final element.",
+        example: "On input [1, 2], index 1 is skipped because i < n - 1 is 1 < 1, which is false.",
+        scope: "Your code and your logic differed on 141 of the 568 tested inputs.",
+        line: 3,
+        expression: "i < n - 1",
+      },
+      divergence: {
+        kind: "not_checked",
+        element: 1,
+        baseline: "intended",
+        other: "code",
+        baseline_at: { step: 6, line: 2, answer: 2 },
+        other_at: { step: 3, line: 3, answer: 1 },
+        message: "Your code never checks a[1].",
+      },
+    },
+  ],
+  runs: null,
+  assumptions: ["i goes up by 1 after each round."],
+  inputs_tested: 568,
+  intended_tally: { passed: 568, tested: 568 },
+  code_tally: { passed: 427, tested: 568 },
+  questions: [],
+  code_errors: [],
+};
+const PROBLEM = {
+  id: "largest-element",
+  title: "Largest Element in an Array",
+  statement: "Print the largest element.",
+  difficulty: "Easy",
+  topics: ["Arrays", "Loops"],
+  variables: { a: "the input array", n: "the number of elements" },
+  inputs: [],
+  example: { a: [3, 5, 2, 9] },
+  example_output: "9",
+};
+
+let replies: Record<string, unknown[]>;
+let sent: { path: string; body: any }[];
+
+beforeEach(() => {
+  sent = [];
+  replies = { "/problems": [[PROBLEM]] };
+  vi.stubGlobal("fetch", async (url: string, options?: RequestInit) => {
+    const path = url.replace("/api/v1", "").split("?")[0]!;
+    if (typeof options?.body === "string") sent.push({ path, body: JSON.parse(options.body) });
+    const queue = replies[path] ?? [];
+    const reply = queue.length > 1 ? queue.shift() : queue[0];
+    if (reply instanceof Response) return reply;
+    if (reply === undefined) throw new TypeError("network");
+    return Response.json(reply);
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+async function open(hash = "#/solve/largest-element") {
+  window.location.hash = hash;
+  render(<App />);
+  await screen.findByRole("heading", { name: "Your thinking" });
+  return userEvent.setup();
+}
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const explain = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.type(screen.getByLabelText(/Explain how you would solve it/), "first is max");
+  await user.click(button("Read my logic"));
+};
+
+test("Try example runs the whole flow and opens the report", async () => {
+  replies["/intent"] = [{ intended_algorithm: LOGIC }];
+  replies["/compare"] = [REPORT];
+  await open("#/solve/largest-element/example");
+  expect(await screen.findByRole("heading", { name: REPORT.summary }, { timeout: 5000 })).toBeTruthy();
+  expect(screen.getByText("Your loop stops before the final element.")).toBeTruthy();
+  expect(sent.map((request) => request.path)).toEqual(["/intent", "/compare"]);
+  expect(sent[1]!.body).toMatchObject({ code: EXAMPLE.code, confirmed: true });
+}, 8000);
+
+test("analysis needs confirmed logic and code, and edits undo both", async () => {
+  replies["/intent"] = [{ intended_algorithm: LOGIC }];
+  replies["/compare"] = [REPORT];
+  const user = await open();
+  const analyse = () => button("Analyse logic") as HTMLButtonElement;
+  expect(analyse().disabled).toBe(true);
+  await user.type(await screen.findByLabelText("Your C code"), "int x;");
+  await explain(user);
+  await screen.findByText("i <= n - 1");
+  expect(analyse().disabled).toBe(true); // read, but not confirmed
+  await user.click(button("Yes, this is my logic"));
+  expect(analyse().disabled).toBe(false);
+
+  await user.click(analyse());
+  await user.click(await screen.findByRole("button", { name: "Fix my code and retry" }));
+  expect((await screen.findByLabelText("Your C code")).dataset.line).toBe("3");
+  expect(button("Open report")).toBeTruthy();
+  await user.type(screen.getByLabelText("Your C code"), "y");
+  expect(screen.queryByRole("button", { name: "Open report" })).toBeNull();
+
+  await user.click(button("Change"));
+  expect(analyse().disabled).toBe(true);
+});
+
+test("a missing step is asked about, and the answer joins the student's own words", async () => {
+  replies["/intent"] = [{ intended_algorithm: UNCLEAR }, { intended_algorithm: LOGIC }];
+  const user = await open();
+  await explain(user);
+  const question = await screen.findByLabelText("What exact condition do you check for each element?");
+  expect(screen.queryByRole("button", { name: "Yes, this is my logic" })).toBeNull();
+  await user.type(question, "if it is bigger");
+  await user.click(button("Add my answers"));
+  await screen.findByRole("button", { name: "Yes, this is my logic" });
+  // Our question must not be sent, or it could be quoted as something the student said.
+  expect(sent[1]!.body.explanation).toBe("first is max\nif it is bigger");
+});
+
+test("code errors stay in the workspace", async () => {
+  replies["/execute"] = [
+    { status: "code_error", output: "", runtime_error: null, code_errors: [{ code: "syntax_error", message: "Syntax error before int.", line: 2 }] },
+  ];
+  const user = await open();
+  await user.click(button("Run code"));
+  expect(await screen.findByText(/Line 2: Syntax error before int/)).toBeTruthy();
+});
+
+test("server messages and lost connections are shown", async () => {
+  replies["/intent"] = [
+    Response.json({ detail: "That was a lot of requests in a short time. Try again in 9 s." }, { status: 429 }),
+  ];
+  const user = await open();
+  await explain(user);
+  expect(await screen.findByText(/Try again in 9 s/)).toBeTruthy();
+  expect(button("Read my logic")).toBeTruthy(); // the text is kept, so it can be sent again
+  delete replies["/execute"];
+  await user.click(button("Run code"));
+  expect(await screen.findByText(/could not be reached/)).toBeTruthy();
+});
+
+test("a wrong test input is explained and cannot be run", async () => {
+  const user = await open();
+  const input = screen.getByLabelText("Test input");
+  await user.clear(input);
+  await user.type(input, "3, x");
+  expect(screen.getByText('"x" is not a whole number.')).toBeTruthy();
+  expect((button("Run code") as HTMLButtonElement).disabled).toBe(true);
+});
+
+test("two mistakes are explained apart, and fixing the logic keeps the code", async () => {
+  const wrong = REPORT.findings[0]!;
+  replies["/intent"] = [{ intended_algorithm: LOGIC }];
+  replies["/compare"] = [
+    {
+      ...REPORT,
+      verdict: "both",
+      findings: [
+        {
+          ...wrong,
+          kind: "conceptual",
+          input: { a: [1] },
+          steps_to_review: ["initialisation"],
+          explanation: { ...wrong.explanation, cause: "Your logic never reads the first element." },
+          divergence: { ...wrong.divergence, baseline: "expected", other: "intended", element: 0 },
+        },
+        wrong,
+      ],
+    },
+  ];
+  const user = await open();
+  await user.type(await screen.findByLabelText("Your C code"), "int x;");
+  await explain(user);
+  await user.click(await screen.findByRole("button", { name: "Yes, this is my logic" }));
+  await user.click(button("Analyse logic"));
+  expect(await screen.findByText(/Each one is shown on its own input/)).toBeTruthy();
+  expect(screen.getByText("Your logic never reads the first element.")).toBeTruthy();
+  expect(screen.getByText("Your loop stops before the final element.")).toBeTruthy();
+
+  await user.click(button("Fix my logic and retry"));
+  const box = await screen.findByLabelText<HTMLTextAreaElement>(/Explain how you would solve it/);
+  expect(box.value).toBe("first is max");
+  expect((await screen.findByLabelText<HTMLTextAreaElement>("Your C code")).value).toBe("int x;");
+});
+
+test("progress follows the work", async () => {
+  replies["/intent"] = [{ intended_algorithm: LOGIC }];
+  const user = await open();
+  const current = () =>
+    within(screen.getByRole("list", { name: "Progress" }))
+      .getAllByRole("listitem")
+      .find((item) => item.getAttribute("aria-current") === "step")?.textContent;
+  expect(current()).toBe("Explain");
+  await explain(user);
+  await user.click(await screen.findByRole("button", { name: "Yes, this is my logic" }));
+  expect(current()).toBe("Code");
+  await user.type(await screen.findByLabelText("Your C code"), "int x;");
+  expect(current()).toBe("Analyse");
+});
+
+test("home opens the ready problem and does not link to the others", async () => {
+  window.location.hash = "#/";
+  render(<App />);
+  const link = await screen.findByRole("link", { name: "Solve Largest Element in an Array" });
+  expect(link.getAttribute("href")).toBe("#/solve/largest-element");
+  expect(screen.getByText("Easy")).toBeTruthy();
+  expect(screen.getByText("Bubble sort").closest("a, button")).toBeNull();
+  expect(within(screen.getByRole("navigation")).getByText(/You are a guest/)).toBeTruthy();
+});

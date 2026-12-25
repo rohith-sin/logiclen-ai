@@ -27,6 +27,9 @@ __pycache__/
 .venv/
 .pytest_cache/
 
+# Local review screenshots
+/screenshots/
+
 # Logs and OS files
 *.log
 .DS_Store

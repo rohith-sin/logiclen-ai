@@ -12,22 +12,20 @@ from ..intent import QUESTIONS, is_valid_expression
 from ..problems import Problem
 from ..schemas import STEP_NAMES, Ambiguity, IntendedAlgorithm, StepStatus
 from .divergence import Trace, find_divergence
+from .explain import Outcome, explain
 from .inputs import test_inputs
 from .logic import LINES, LogicError, assumptions, write_c
 from .reference import REFERENCES
-from .report import ComparisonReport, Finding, Runs, Verdict, VersionRun
+from .report import ComparisonReport, Finding, Runs, Tally, Verdict, VersionRun
 
 # Total interpreter work for one comparison. Code that never ends is slow to run, so
 # the search stops early instead of running it hundreds of times.
 WORK_LIMIT = 100_000
 
+# Once both of a program's mistakes are found, it is run on more inputs only to count them.
+COUNTING_LIMIT = WORK_LIMIT // 2
+
 SUMMARIES: dict[Verdict, str] = {
-    "correct": "Your logic and your code both gave the right answer on every input we tried.",
-    "conceptual": "Your code does what you described, but the logic itself gives wrong answers.",
-    "implementation": "Your logic is right, but your code does something different.",
-    "both": "Your logic gives wrong answers, and your code does not follow it either.",
-    "explanation_differs": "Your code gave the right answers, but the logic you described "
-    "does not.",
     "unclear_explanation": "Some steps of your logic are not clear yet, so it cannot be "
     "compared.",
     "code_cannot_run": "Your code has errors that must be fixed before it can run.",
@@ -61,6 +59,32 @@ class _Version:
         return VersionRun(source=self.source, result=run(self.program, inputs))
 
 
+def _summary(verdict: Verdict, logic: Tally, code: Tally) -> str:
+    """Only what was tested. Passing every test is not a proof."""
+
+    def passed(tally: Tally) -> str:
+        return f"passed all {tally.tested} tested inputs"
+
+    def failed(tally: Tally) -> str:
+        return f"failed {tally.tested - tally.passed} of {tally.tested} tested inputs"
+
+    lost = code.tested - code.passed
+    code_failed = (
+        f"failed {lost} of them"
+        if code.tested == logic.tested
+        else f"failed {lost} of the {code.tested} it was run on"
+    )
+
+    return {
+        "correct": f"Your intended logic and your code both {passed(logic)}.",
+        "conceptual": f"Your intended logic {failed(logic)}, and your code follows it.",
+        "implementation": f"Your intended logic {passed(logic)}, but your code {code_failed}.",
+        "both": f"Your intended logic {failed(logic)}, and your code does not follow it.",
+        "explanation_differs": f"Your code {passed(code)}, but the logic you described "
+        f"{failed(logic)}.",
+    }[verdict]
+
+
 def compare(
     problem: Problem,
     intended: IntendedAlgorithm,
@@ -70,9 +94,8 @@ def compare(
     """Compare a confirmed explanation and C code with the verified solution."""
 
     def report(verdict: Verdict, **details) -> ComparisonReport:
-        return ComparisonReport(
-            problem_id=problem.id, verdict=verdict, summary=SUMMARIES[verdict], **details
-        )
+        details.setdefault("summary", SUMMARIES.get(verdict))
+        return ComparisonReport(problem_id=problem.id, verdict=verdict, **details)
 
     names = problem.bind(problem.example)
     reference = REFERENCES[problem.id]
@@ -92,19 +115,26 @@ def compare(
         return report("code_cannot_run", code_errors=error.problems)
     expected = _Version("expected", write_c(reference), names)
 
-    # The simplest input on which each pair disagrees
-    wrong_logic = wrong_code = code_differs = None
-    tested = 0
+    # The simplest input on which each pair disagrees. For a mistake in the code, the best
+    # input is one that the student's own logic gets right.
+    wrong_logic = wrong_code = code_differs = code_wrong_too = only_code_wrong = None
+    array = problem.inputs[0].name
+    tried: list[tuple[list[int], Behaviour, Behaviour, Behaviour | None]] = []
     for values in [*([test_input] if test_input else []), *test_inputs(problem)]:
         inputs = problem.bind(values)
         right, meant = expected.try_on(inputs), thinking.try_on(inputs)
-        tested += 1
         # An input the student chose comes first, so it is used if it shows the mistake.
         wrong_logic = wrong_logic or (values if meant != right else None)
-        if not (wrong_code and code_differs):  # otherwise nothing is left to learn
+        did = None
+        if not (wrong_code and code_differs) or written.work < COUNTING_LIMIT:
             did = written.try_on(inputs)
             wrong_code = wrong_code or (values if did != right else None)
             code_differs = code_differs or (values if did != meant else None)
+            if did not in (meant, right):
+                code_wrong_too = code_wrong_too or values
+                if meant == right:
+                    only_code_wrong = only_code_wrong or values
+        tried.append((values[array], right, meant, did))
         if thinking.work + written.work > WORK_LIMIT:
             break
 
@@ -115,18 +145,30 @@ def compare(
     else:
         verdict = "both" if code_differs else "conceptual"
 
+    logic_tally = Tally(passed=sum(m == r for _, r, m, _ in tried), tested=len(tried))
+    ran = [(a, r, m, d) for a, r, m, d in tried if d is not None]
+    code_tally = Tally(passed=sum(d == r for _, r, _, d in ran), tested=len(ran))
+
     findings = []
     versions = expected, thinking, written
     if wrong_logic:
         fixes = _steps_to_review(problem, steps, reference, expected, wrong_logic)
-        findings.append(_finding("conceptual", problem, versions, wrong_logic, fixes))
+        findings.append(_finding("conceptual", problem, versions, wrong_logic, fixes, [
+            Outcome(a, r, r, m) for a, r, m, _ in tried
+        ]))
     if wrong_code and code_differs:
-        findings.append(_finding("implementation", problem, versions, code_differs, []))
+        shows_code = only_code_wrong or code_wrong_too or code_differs
+        if test_input and code_wrong_too is test_input:
+            shows_code = test_input
+        findings.append(_finding("implementation", problem, versions, shows_code, [], [
+            Outcome(a, r, m, d) for a, r, m, d in ran
+        ]))
 
     shown = test_input or (findings[0].input if findings else problem.example)
     inputs = problem.bind(shown)
     return report(
         verdict,
+        summary=_summary(verdict, logic_tally, code_tally),
         findings=findings,
         runs=Runs(
             input=shown,
@@ -135,7 +177,9 @@ def compare(
             code=written.traced(inputs),
         ),
         assumptions=assumptions(steps),
-        inputs_tested=tested,
+        inputs_tested=len(tried),
+        intended_tally=logic_tally,
+        code_tally=code_tally,
     )
 
 
@@ -170,20 +214,33 @@ def _finding(
     versions: tuple[_Version, _Version, _Version],
     values: Inputs,
     fixes: list[str],
+    outcomes: list[Outcome],
 ) -> Finding:
-    inputs = problem.bind(values)
     array = problem.inputs[0].name
-    traces = {
-        v.name: Trace(v.name, run(v.program, inputs), v.program.answer, array) for v in versions
-    }
+
+    def trace(version: _Version, values: Inputs) -> Trace:
+        result = run(version.program, problem.bind(values))
+        return Trace(version.name, result, version.program.answer, array)
+
+    traces = {v.name: trace(v, values) for v in versions}
     pair = ("expected", "intended") if kind == "conceptual" else ("intended", "code")
+    baseline, other = (v for name in pair for v in versions if v.name == name)
+    split = find_divergence(traces[pair[0]], traces[pair[1]], len(values[array]))
     return Finding(
         kind=kind,
         input=values,
         expected_output=traces["expected"].result.output,
         intended_output=traces["intended"].result.output,
         code_output=traces["code"].result.output,
-        divergence=find_divergence(traces[pair[0]], traces[pair[1]], len(inputs[array])),
+        divergence=split,
+        explanation=explain(
+            traces[pair[0]],
+            traces[pair[1]],
+            split,
+            values[array],
+            outcomes,
+            probe=lambda a: (trace(baseline, {array: a}), trace(other, {array: a})),
+        ),
         steps_to_review=fixes,
     )
 

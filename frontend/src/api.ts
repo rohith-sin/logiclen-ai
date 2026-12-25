@@ -1,0 +1,49 @@
+import type { Execution, Logic, Problem, Report, Transcript } from "./types";
+
+const BASE = import.meta.env.VITE_API_URL ?? "";
+
+/** An error whose message can be shown to the student. */
+export class ApiError extends Error {}
+
+async function call<T>(path: string, options?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${BASE}/api/v1${path}`, options);
+  } catch {
+    throw new ApiError("The LogicLens server could not be reached. Check your connection.");
+  }
+  const body = await response.json().catch(() => null);
+  if (!response.ok || body === null) {
+    throw new ApiError(
+      typeof body?.detail === "string" ? body.detail : "The server had a problem. Try again.",
+    );
+  }
+  return body as T;
+}
+
+const post = <T>(path: string, body: unknown) =>
+  call<T>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+export const getProblems = () => call<Problem[]>("/problems");
+
+export const transcribe = (audio: Blob, language: string) =>
+  call<Transcript>(`/transcriptions${language ? `?language=${language}` : ""}`, {
+    method: "POST",
+    headers: { "Content-Type": audio.type || "application/octet-stream" },
+    body: audio,
+  });
+
+export const readLogic = (problem_id: string, explanation: string) =>
+  post<{ intended_algorithm: Logic }>("/intent", { problem_id, explanation }).then(
+    (body) => body.intended_algorithm,
+  );
+
+export const runCode = (problem_id: string, code: string, a: number[]) =>
+  post<Execution>("/execute", { problem_id, code, input: { a } });
+
+export const analyse = (problem_id: string, intended_algorithm: Logic, code: string) =>
+  post<Report>("/compare", { problem_id, intended_algorithm, code, confirmed: true });
