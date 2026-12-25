@@ -7,9 +7,9 @@ import { Logo } from "./components/Logo";
 import { Progress } from "./components/Progress";
 import { ReportView } from "./components/ReportView";
 import { ThinkingPanel, type ThinkingTask } from "./components/ThinkingPanel";
-import { EXAMPLES } from "./content";
+import { EXAMPLES, isLanguage } from "./content";
 import { showInput } from "./parseInput";
-import type { CodeProblem, Execution, FeedbackLanguage, Finding, Input, Logic, MistakeIdeas, Problem, Report } from "./types";
+import type { CodeProblem, Execution, LanguageCode, Finding, Input, Logic, MistakeIdeas, Problem, Report } from "./types";
 
 const messageOf = (error: unknown) =>
   error instanceof api.ApiError ? error.message : "Something went wrong. Try again.";
@@ -40,7 +40,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
 
   const [report, setReport] = useState<Report | null>(null);
   const [ideas, setIdeas] = useState<MistakeIdeas[]>([]);
-  const [voice, setVoice] = useState<FeedbackLanguage>("te-IN");
+  const [voice, setVoice] = useState<LanguageCode>("te-IN");
   const [showReport, setShowReport] = useState(false);
   const [demo, setDemo] = useState(false);
   const [saved, setSaved] = useState(false); // the example uses an earlier answer
@@ -105,9 +105,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
     try {
       const { transcript, warnings, language_code } = await api.transcribe(audio, language);
       setExplanation(transcript);
-      if (["te-IN", "ta-IN", "hi-IN", "en-IN"].includes(language_code)) {
-        setVoice(language_code as FeedbackLanguage); // reply in the language that was spoken
-      }
+      if (isLanguage(language_code)) setVoice(language_code); // reply in the language that was spoken
       setHeard({
         text: transcript,
         note: warnings.includes("language_mismatch")
@@ -144,7 +142,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
   );
 
   const speak = useCallback(
-    (kind: Finding["kind"], language: FeedbackLanguage) => {
+    (kind: Finding["kind"], language: LanguageCode) => {
       const idea = ideas.find((mistake) => mistake.kind === kind)?.suggestions[0]?.idea ?? null;
       return api.speak(problem.id, logic!, code, kind, language, idea);
     },

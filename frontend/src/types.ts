@@ -185,10 +185,21 @@ export interface MistakeIdeas {
   }[];
 }
 
-export type FeedbackLanguage = "te-IN" | "ta-IN" | "hi-IN" | "en-IN";
+export type LanguageCode =
+  | "te-IN"
+  | "ta-IN"
+  | "hi-IN"
+  | "kn-IN"
+  | "ml-IN"
+  | "mr-IN"
+  | "bn-IN"
+  | "gu-IN"
+  | "pa-IN"
+  | "od-IN"
+  | "en-IN";
 
 export interface Feedback {
-  language: FeedbackLanguage;
+  language: LanguageCode;
   /** What is said, with code between backticks. */
   text: string;
   english: string;

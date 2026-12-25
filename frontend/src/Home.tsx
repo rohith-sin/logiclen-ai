@@ -78,7 +78,8 @@ function Hero() {
             Is the bug in your code, or in your thinking?
           </h1>
           <p className="mt-5 max-w-[46ch] text-[18px] leading-relaxed text-soft">
-            Explain your algorithm out loud in Telugu, Tamil, Hindi or English. Then write it in C.
+            Explain your algorithm out loud in Telugu, Tamil, Hindi, English or seven more Indian
+            languages. Then write it in C.
             LogicLens runs both and shows you the exact step where they part.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">

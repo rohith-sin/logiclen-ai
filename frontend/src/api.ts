@@ -1,7 +1,7 @@
 import type {
   Execution,
   Feedback,
-  FeedbackLanguage,
+  LanguageCode,
   Finding,
   Input,
   Logic,
@@ -90,7 +90,7 @@ export const speak = (
   intended_algorithm: Logic,
   code: string,
   kind: Finding["kind"],
-  language: FeedbackLanguage,
+  language: LanguageCode,
   idea: string | null,
 ) =>
   post<Feedback>("/feedback", {

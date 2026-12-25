@@ -28,7 +28,7 @@ mention is "missing", even if every solution needs it.
 - The problem statement and variable names are never evidence.
 
 For each step, first copy the exact supporting words from the explanation into evidence, \
-without changing or shortening any word. For a condition, also copy into deciding_words the \
+without changing, shortening or translating any word, in the script the student used. For a condition, also copy into deciding_words the \
 exact words or symbols that decide it, separated by commas if there are several: the relation (such as equal, greater, smaller, pedda, \
 chinna, <, ==), or for a loop, where it ends or that every element is visited (such as \
 "n varaku", "till the end", "all elements"). Words that only mean compare or check decide \

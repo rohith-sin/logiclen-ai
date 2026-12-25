@@ -16,15 +16,8 @@ from sarvamai import SarvamAI
 
 from .comparison.report import Finding
 from .errors import ServiceError, sarvam_errors
-from .schemas import SpeechLanguage
+from .languages import LANGUAGES, SpeechLanguage
 
-VOICES: dict[SpeechLanguage, str] = {
-    "te-IN": "kavitha_te_conversation",
-    "ta-IN": "gokul_ta_narration",
-    "hi-IN": "ritu_hi_edtech",
-    "en-IN": "simran_en_edtech",
-}
-SCRIPTS = {"te-IN": r"[\u0c00-\u0c7f]", "ta-IN": r"[\u0b80-\u0bff]", "hi-IN": r"[\u0900-\u097f]"}
 # Both keep words such as "loop" and "index" in English, as students say them.
 MODES = ("modern-colloquial", "code-mixed")
 MAX_CHARACTERS = 900  # Mayura accepts 1,000
@@ -95,7 +88,7 @@ def _facts(text: str) -> tuple[Counter, Counter]:
 
 def keeps_facts(source: str, translated: str, language: str) -> bool:
     """Whether the code and numbers are all there, and it is in the right script."""
-    return _facts(source) == _facts(translated) and bool(re.search(SCRIPTS[language], translated))
+    return _facts(source) == _facts(translated) and bool(re.search(LANGUAGES[language].script, _CODE.sub("", translated)))
 
 
 def spoken(text: str) -> str:
@@ -140,7 +133,7 @@ class Speaker:
                 text=words,
                 language_code=language,
                 model=self._voice_model,
-                speaker=VOICES[language],
+                speaker=LANGUAGES[language].voice,
                 output_audio_codec="mp3",
                 speech_sample_rate=24000,
                 temperature=0.3,  # steady, because it is an explanation
@@ -151,7 +144,7 @@ class Speaker:
         if not audio or not base64.b64decode(audio):
             raise ServiceError(502, "The speech service failed. Try again.", "service_failed")
         clip = Feedback(
-            language=language, text=text, english=english, voice=VOICES[language], audio=audio
+            language=language, text=text, english=english, voice=LANGUAGES[language].voice, audio=audio
         )
         with self._lock:
             self._clips[key] = clip

@@ -6,7 +6,9 @@ from cases import CASES
 from conftest import PARTIAL, step
 from sarvamai.core.api_error import ApiError
 
-from app.intent import QUESTIONS, SYSTEM_PROMPT, build_messages, finalise, is_valid_expression
+from app.intent import (
+    QUESTIONS, SYSTEM_PROMPT, build_messages, finalise, is_valid_expression, script_of,
+)  # fmt: skip
 from app.problems import PROBLEMS
 from app.schemas import STEP_NAMES, ModelOutput
 
@@ -220,3 +222,20 @@ def test_health_and_problem_list(api):
     client, _ = api()
     assert client.get("/health").json()["status"] == "ok"
     assert client.get("/api/v1/problems").json()[0]["id"] == "largest-element"
+
+
+@pytest.mark.parametrize(
+    ("text", "script"),
+    [
+        ("modati element ni max lo", None),
+        ("a[i] max కంటే", "Telugu"),
+        ("max-നേക്കാൾ ചെറുതാണെങ്കിൽ", "Malayalam"),
+        ("max पेक्षा लहान", "Devanagari"),
+        ("max ଠାରୁ ଛୋଟ", "Odia"),
+        ("max é", None),
+    ],
+)
+def test_the_model_is_told_which_script_to_copy(text, script):
+    user = json.loads(build_messages(PROBLEMS["largest-element"], text)[1]["content"])
+    assert script_of(text) == script
+    assert ("copy_words_in" in user) is (script is not None)

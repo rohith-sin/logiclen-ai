@@ -5,7 +5,7 @@ import { findSpan } from "../highlight";
 import { showInput } from "../parseInput";
 import type {
   Feedback,
-  FeedbackLanguage,
+  LanguageCode,
   Finding,
   Input,
   Logic,
@@ -47,9 +47,9 @@ interface Props {
   saved: boolean;
   ideas: MistakeIdeas[];
   /** The language of the spoken explanation. */
-  voice: FeedbackLanguage;
-  onVoice: (language: FeedbackLanguage) => void;
-  onSpeak: (kind: Finding["kind"], language: FeedbackLanguage) => Promise<Feedback>;
+  voice: LanguageCode;
+  onVoice: (language: LanguageCode) => void;
+  onSpeak: (kind: Finding["kind"], language: LanguageCode) => Promise<Feedback>;
   onReplay: (input: Input) => Promise<Replay>;
   onBack: () => void;
   onFixLogic: () => void;

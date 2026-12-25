@@ -43,11 +43,12 @@ export function VoiceInput({ disabled, onAudio, onError }: Props) {
           disabled={disabled}
           onChange={(event) => setLanguage(event.target.value)}
         >
-          {LANGUAGES.map(({ code, name }) => (
+          {LANGUAGES.map(({ code, mixed }) => (
             <option key={code} value={code}>
-              {name}
+              {mixed}
             </option>
           ))}
+          <option value="">Detect for me</option>
         </select>
       </label>
       <span className="text-soft">or type below</span>

@@ -3,6 +3,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictInt, model_serializer
 
+from .languages import SpeechLanguage
+
 
 def _is_text(value: str) -> str:
     """JSON can hold half of a character, which no student types and nothing can store."""
@@ -207,9 +209,6 @@ class CompareRequest(ExecuteRequest):
 
 class ReplayRequest(CompareRequest):
     input: dict[str, StrictInt | list[StrictInt]] = Field(description="The input to replay.")
-
-
-SpeechLanguage = Literal["te-IN", "ta-IN", "hi-IN", "en-IN"]
 
 
 class MisconceptionRequest(CompareRequest):

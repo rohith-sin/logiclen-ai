@@ -11,6 +11,7 @@ from test_execution import SKIPS_LAST, largest
 
 from app.comparison import compare
 from app.feedback import Speaker, keeps_facts, spoken, write_script
+from app.languages import LANGUAGES
 from app import main
 from app.main import app, get_classifier, get_speaker
 from app.misconceptions import IDEAS, Classifier, suggest
@@ -22,7 +23,8 @@ MP3 = base64.b64encode(b"sound").decode()
 class Fake:
     """Stands in for SarvamAI's decisions, text and text_to_speech."""
 
-    def __init__(self, probabilities=None, translations=()):
+    def __init__(self, probabilities=None, translations=(), starts="మీ "):
+        self.starts = starts
         self.probabilities = probabilities or {"loop_end": 0.85, "slip": 0.1}
         self.translations = list(translations)
         self.asked, self.translated, self.said = [], [], []
@@ -38,7 +40,7 @@ class Fake:
     def translate(self, **kwargs):
         self.translated.append(kwargs)
         change = self.translations.pop(0) if self.translations else (lambda text: text)
-        return SimpleNamespace(translated_text="మీ " + change(kwargs["input"]))
+        return SimpleNamespace(translated_text=self.starts + change(kwargs["input"]))
 
     def convert(self, **kwargs):
         self.said.append(kwargs)
@@ -190,6 +192,25 @@ def test_feedback_is_translated_then_spoken(client):
     assert (said["language_code"], said["model"]) == ("te-IN", "bulbul:v4-flash")
 
 
+FIRST_LETTER = {
+    "te-IN": "అ", "ta-IN": "அ", "hi-IN": "अ", "kn-IN": "ಅ", "ml-IN": "അ", "mr-IN": "अ",
+    "bn-IN": "অ", "gu-IN": "અ", "pa-IN": "ਅ", "od-IN": "ଅ",
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("language", FIRST_LETTER)
+def test_every_language_has_its_own_voice_and_script(client, language):
+    fake = Fake(starts=FIRST_LETTER[language])
+    assert hear(client(fake), language).status_code == 200
+    (said,) = fake.said
+    tag = "or" if language == "od-IN" else language[:2]
+    assert said["language_code"] == language and f"_{tag}_" in said["speaker"]
+    assert set(LANGUAGES) == {*FIRST_LETTER, "en-IN"}
+    # A translation in another script is not used. Hindi and Marathi share one.
+    fake = Fake(starts="అ" if language != "te-IN" else "அ")
+    assert hear(client(fake), language).json()["code"] == "translation_changed"
+
+
 def test_english_needs_no_translation(client):
     fake = Fake()
     result = hear(client(fake), "en-IN").json()
@@ -219,8 +240,9 @@ def test_the_same_clip_is_paid_for_once(client, fresh_limits):
     assert hear(http).json() == first.json()
     assert (len(fake.translated), len(fake.said)) == (1, 1)
     assert fresh_limits._store._used == spent
-    hear(http, "hi-IN")
-    assert len(fake.translated) > 1
+    fake.starts = "अ"
+    assert hear(http, "hi-IN").status_code == 200
+    assert len(fake.translated) == 2
 
 
 def test_one_comparison_serves_the_report_the_reason_and_the_voice(client, monkeypatch):

@@ -1,13 +1,7 @@
+import { LANGUAGES } from "../content";
 import { LoaderCircle, Pause, Play, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { Feedback, FeedbackLanguage } from "../types";
-
-const LANGUAGES: { code: FeedbackLanguage; name: string }[] = [
-  { code: "te-IN", name: "Telugu" },
-  { code: "ta-IN", name: "Tamil" },
-  { code: "hi-IN", name: "Hindi" },
-  { code: "en-IN", name: "English" },
-];
+import type { Feedback, LanguageCode } from "../types";
 
 /** Text whose code is between backticks. */
 export function WithCode({ text }: { text: string }) {
@@ -23,9 +17,9 @@ export function WithCode({ text }: { text: string }) {
 }
 
 interface Props {
-  language: FeedbackLanguage;
-  onLanguage: (language: FeedbackLanguage) => void;
-  load: (language: FeedbackLanguage) => Promise<Feedback>;
+  language: LanguageCode;
+  onLanguage: (language: LanguageCode) => void;
+  load: (language: LanguageCode) => Promise<Feedback>;
 }
 
 /** Says one mistake aloud, and shows the words while it does. */
@@ -105,7 +99,7 @@ export function Listen({ language, onLanguage, load }: Props) {
           aria-label="Language of the spoken explanation"
           className="field w-auto py-2"
           value={language}
-          onChange={(event) => onLanguage(event.target.value as FeedbackLanguage)}
+          onChange={(event) => onLanguage(event.target.value as LanguageCode)}
         >
           {LANGUAGES.map(({ code, name }) => (
             <option key={code} value={code}>
