@@ -123,6 +123,22 @@ Pushed as `c28a9f8`.
 - [x] AI assistance disclosed in the README
 - [ ] Demo recording
 
+## Stage 1: configured problem engine and ten problems (built, waiting for review)
+
+- [x] Results, prompts and schemas of the first five problems saved before the change, and unchanged after it
+- [x] Family registry, and problems as data
+- [x] Smallest Element, Sum of an Array, Count Even Numbers, Count Occurrences, Last Occurrence
+- [x] Problem library by concept, with difficulty, status, progress, search and filters
+- [x] A temporary problem added in a test with data only
+- [x] `CONTRIBUTING.md`
+- [ ] Review and approval
+- [ ] Live test of the five new problems with Sarvam (10 explanations, needs approval)
+- [ ] Replace the five hand-written examples with real answers
+
+## Stage 2: problems about plain numbers (designed, not started)
+
+- [ ] Sum from 1 to N, Factorial, Sum of Digits, Reverse a Number. See `CONTRIBUTING.md`
+
 ## Phase 8: More problems, languages and memory (built, waiting for review)
 
 - [x] Second-largest distinct element, linear search, binary search and bubble sort, each from explanation to playback

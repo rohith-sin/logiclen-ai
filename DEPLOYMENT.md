@@ -226,7 +226,7 @@ Go through the list in the next section. After changing a variable or the code, 
 - [ ] The API runs in Mumbai: the `x-vercel-id` header of an answer contains `bom1`
 - [ ] A visitor's requests are counted under one name in `private.usage`, and a phone on mobile data gets another name
 - [ ] Speed: `python scripts/benchmark.py <address> --paid`, once after an idle hour and once warm
-- [ ] Try example on all five problems, playback, likely reasons and spoken feedback in every language
+- [ ] Try example on all ten problems, playback, likely reasons and spoken feedback in every language
 - [ ] A recording from a real phone and from a computer. Audio conversion on Vercel is untested until then
 - [ ] An upload just under 4 MB is accepted and a larger one gets a clear message
 - [ ] With `DAILY_BUDGET_RUPEES=0`, Try example works and says what is missing

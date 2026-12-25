@@ -79,7 +79,16 @@ LogicLens answers: *the mistake is in your code. It gives the last match instead
 
 </details>
 
-**Problems:** Largest Element, Linear Search, Second-Largest Distinct Element, Binary Search and Bubble Sort.
+**Ten problems**, with search, filters and progress for each concept:
+
+| Concept | Problems |
+| --- | --- |
+| Largest and smallest | Largest Element, Smallest Element, Second-Largest Distinct Element |
+| Totals and counting | Sum of an Array, Count Even Numbers, Count Occurrences |
+| Searching | Linear Search, Last Occurrence, Binary Search |
+| Sorting | Bubble Sort |
+
+Smallest Element, Sum of an Array, Count Even Numbers, Count Occurrences and Last Occurrence are new. Their comparison is fully tested, but no explanation of them has been read by the real Sarvam API yet. A new problem of a known kind needs only data: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Sarvam AI at the core
 
@@ -117,7 +126,7 @@ Student code is never compiled or run on the machine. A small interpreter runs i
 
 ## Run it yourself
 
-You need Python 3.10 or later, Node.js 22 or later and a [Sarvam API key](https://docs.sarvam.ai/api/getting-started/quickstart). Without a key, **Try example** still works: it uses an earlier real answer for the explanation, says so, and runs the comparison live.
+You need Python 3.10 or later, Node.js 22 or later and a [Sarvam API key](https://docs.sarvam.ai/api/getting-started/quickstart). Without a key, **Try example** still works: it uses saved logic in place of a new answer, says whether that came from Sarvam or was written by hand, and runs the comparison live.
 
 ```bash
 git clone https://github.com/rohith-sin/logiclen-ai.git
@@ -159,9 +168,9 @@ cd backend && pytest                      # no network or API key needed
 cd frontend && npm test && npm run build
 ```
 
-- 635 backend tests, run on GitHub with Python 3.12, a real GCC and a real Postgres, and 74 frontend tests
+- 1,038 backend tests and 83 frontend tests. Six of the backend tests need GCC or Postgres, and run on GitHub
 - The interpreter gave the same result as GCC in 1,624 runs of trusted programs
-- 64 deliberate mistakes in code and thinking must each get the right verdict and cause
+- 174 deliberate mistakes in code and thinking must each get the right verdict and cause
 
 `pytest -m live` calls the real Sarvam API and uses credits. [TESTING.md](TESTING.md) has the results, and what has not been tested.
 
@@ -172,7 +181,7 @@ Telugu, Tamil, Hindi, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, O
 | Check | Result |
 | --- | --- |
 | Automatic tests without the network | All eleven |
-| Typed and spoken through the real Sarvam APIs, with synthetic speech from Bulbul | All eleven |
+| Typed and spoken through the real Sarvam APIs, with synthetic speech from Bulbul | All eleven, on the first five problems |
 | Real speech | Telugu only, one speaker |
 | Wording reviewed by a native speaker | None yet |
 
@@ -191,7 +200,7 @@ Synthetic speech shows that the pipeline works, not how accurate it is for real 
 
 1. Public site and a demo video
 2. Checks by native speakers, and tests with real student voices
-3. More C, and more problems
+3. More C, and problems about plain numbers
 4. Optional sign-in, to keep progress across devices
 
 ## Use of AI in building this project

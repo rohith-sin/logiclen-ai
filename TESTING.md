@@ -1,6 +1,6 @@
 # Testing
 
-What is checked, how to run it, and what has not been checked. Results are from 25 December 2026 on Rohith's computer.
+What is checked, how to run it, and what has not been checked. Results are from 25 and 26 December 2026 on Rohith's computer.
 
 ## Run it
 
@@ -21,11 +21,11 @@ npm run build
 
 | Suite | What it checks | Result |
 | --- | --- | --- |
-| Backend | 629 tests: reading explanations, C interpreter, comparison, causes, playback, voice, speech, limits, damaged input | Passed. 6 more are skipped here, because they need GCC or a real Postgres. GitHub Actions runs them |
-| Frontend | 74 tests: whole journeys, misheard expressions, playback, input, progress, XP, achievements, failures | Passed |
+| Backend | 1,032 tests: reading explanations, C interpreter, comparison, causes, playback, voice, speech, limits, damaged input, adding a problem | Passed. 6 more are skipped here, because they need GCC or a real Postgres. GitHub Actions runs them |
+| Frontend | 83 tests: whole journeys, problem library, misheard expressions, playback, input, progress, XP, achievements, failures | Passed |
 | Types and build | TypeScript and the production build | Passed |
-| Live | 76 tests against the real Sarvam API | See below |
-| GitHub Actions | Backend on Python 3.12, GCC comparison, Postgres counters, frontend | Passed for `a594bd2`, with nothing skipped |
+| Live | 86 tests against the real Sarvam API | See below. The 10 for the five newest problems have never been run |
+| GitHub Actions | Backend on Python 3.12, GCC comparison, Postgres counters, frontend | Passed for `e6cd32b`, with nothing skipped. The configured engine has not been pushed, so it has not run there |
 
 A skipped test is not a passed test.
 
@@ -35,9 +35,23 @@ The GCC comparison runs 232 trusted programs on 7 inputs each: 1,624 runs with t
 
 - Each verified solution is compared with a Python version on all of its test inputs.
 - Correct code written in different ways must pass.
-- For the four newer problems, 42 deliberate mistakes in code and 22 in the thinking must each give the right verdict and cause.
+- For the nine problems after the first, 127 deliberate mistakes in code and 47 in the thinking must each give the right verdict and cause. The five newest have 85 and 25 of these. Their explanations were also read one by one.
+- For the first five problems, 115 saved reports and playbacks from before the engine was generalised must stay the same, byte for byte. So must the prompts, schemas and ideas sent to Sarvam.
+- A temporary problem is added with data only, and a temporary family without an array.
 - Text the student sees before the report is checked for hints at the answer.
 - The interpreter gave the same output as Clang on 1,441 runs of trusted programs. Student code is never compiled.
+
+## The five newest problems
+
+Smallest Element, Sum of an Array, Count Even Numbers, Count Occurrences and Last Occurrence.
+
+| Part | How it was tested |
+| --- | --- |
+| Comparison, causes, playback | Really run, with no stand-in |
+| Reading explanations | Stand-in for Sarvam 105B only |
+| Likely reasons and spoken feedback, in all eleven languages | Stand-ins for Prism, Mayura and Bulbul only |
+| Transcription | Nothing in it depends on the problem. No recording about these problems was tried |
+| Try example | The explanation is ours and its logic is written by hand, which the screen says when it is used |
 
 ## Live API
 
@@ -71,7 +85,7 @@ Telugu, Tamil, Hindi and English were tested with more explanations than the oth
 
 Checked in Chromium with real requests:
 
-- Try example on all five problems, with the report, likely reason and three runs
+- Try example on the first five problems, with the report, likely reason and three runs
 - An own explanation in Telugu and English, a mistake, the fix, and the change in the dashboard
 - No overflow or cut text on any page at 1920x1080, 1440x900, 1366x768, 768x1024 and 375x812
 
@@ -82,6 +96,14 @@ Checked with automatic browsers, on the real interface and comparison, with save
 | Firefox 1366x768 | Every page, and all five problems from example to report |
 | WebKit, the engine of Safari, as an iPhone 13 | The same |
 | Chromium as a Pixel 7, and at 320 px wide | Home, workspace, two reports |
+
+Checked again after the problem library was built, with saved or hand-written logic in place of Sarvam:
+
+| Browser | Checked |
+| --- | --- |
+| Chromium and Firefox 1366x768, WebKit as an iPhone 13 | The five newest problems from example to report. The library empty, in use, filtered and without a match |
+| Chromium and Firefox at 320, 768 and 1024 px wide | The library |
+| Firefox, and Chromium as a Pixel 7 | Largest Element and Bubble Sort from example to report |
 
 No page errors, no overflow, and no WCAG A or AA problem found by axe. The whole example can be reached and played with the keyboard alone. An automatic check finds only some accessibility problems.
 
@@ -114,7 +136,7 @@ Measured on the same computer while other tests were running, so these are rough
 | Code that never ends | Stopped and reported in about 3 s |
 | Starting the API | About 3 s |
 | Memory for one comparison | Under 1 MB of Python objects |
-| Website, first load | 156 kB of JavaScript, compressed |
+| Website, first load | 159 kB of JavaScript, compressed |
 | Code editor, loaded when a problem opens | About 840 kB, compressed |
 
 Speed on Vercel has not been measured.

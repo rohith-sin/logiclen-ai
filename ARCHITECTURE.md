@@ -29,9 +29,26 @@ Language models read and explain. They never decide the verdict.
 | --- | --- |
 | `backend/app/execution/` | C checker, interpreter and trace. Knows nothing about Sarvam |
 | `backend/app/comparison/` | Reference solutions, test inputs, verdicts, causes and the shared timeline |
+| `backend/app/problems/` | The problem catalogue: data only, one file for each concept |
+| `backend/app/families.py` | The kinds of algorithm and their properties |
 | `backend/app/` | Routes, Sarvam calls, languages, limits |
 | `frontend/src/` | Workspace, report, player, dashboard and mistake memory |
 | `supabase/usage.sql` | Daily counts and the all-or-nothing budget |
+
+## Problems and families
+
+A problem is data: its statement, steps, inputs and examples. Each one belongs to a **family**, a kind of algorithm such as "one loop that builds up a total".
+
+```mermaid
+flowchart LR
+    P[Problem: data] --> F[Family: properties]
+    F --> E[Engine entry: writer, inputs, explainer]
+    K[Known wrong results, optional] --> E
+    R[Reference, comparison only] --> E
+    E --> V[Verdict, cause and playback]
+```
+
+The registry in `comparison/families.py` gives each family a writer that turns steps into C, a list of test inputs and an explainer. Other code asks for properties, such as whether runs are matched by element or by round, so ten problems use six families and no code compares problem names. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add a problem and when a new family is needed.
 
 ## Reading the student's logic
 
@@ -157,7 +174,7 @@ Unfinished work is kept in memory while the page is open, so leaving a problem o
 
 | Failure | What happens |
 | --- | --- |
-| Sarvam cannot answer, or the budget is used up | Writing and running code still work. Try example uses an earlier real answer, says so, and compares live |
+| Sarvam cannot answer, or the budget is used up | Writing and running code still work. Try example uses saved logic, says whether Sarvam or a person wrote it, and compares live |
 | Prism or speech cannot answer | The written report is already complete |
 | Server cannot be reached, or takes over two minutes | A message, and the work stays on screen |
 | Microphone blocked or missing | A message, and typing works |
@@ -184,7 +201,7 @@ Every paid call reserves its estimated price from the day's budget before it is 
 
 On a hosted server the counts are kept in a Supabase database, so a restart cannot reset them, and paid calls are refused if the database cannot answer. On your own computer they are kept in memory unless you set up Supabase. The limits per minute for one visitor are kept by each server process. Visitors are told apart by address, so people sharing a network share a limit.
 
-When the budget is used up, **Try example** still runs. It uses an earlier real answer from Sarvam 105B in place of a new one, says so, and compares live.
+When the budget is used up, **Try example** still runs. For the first five problems it uses an earlier real answer from Sarvam 105B, and for the newer five logic written by hand. The screen says which, and the comparison is live.
 
 [DEPLOYMENT.md](DEPLOYMENT.md) explains hosting, the environment variables and what protects the credits.
 
