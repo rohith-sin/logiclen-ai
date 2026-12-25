@@ -1,11 +1,11 @@
 # LogicLens AI: project context
 
-Read this first, then `TASKS.md` for current work and `HACKATHON.md` for scoring.
+Read this first, then `TASKS.md` for current work and `private/` for planning notes. That folder is ignored by Git: never commit it or copy budgets, targets or drafts from it into public files.
 
 - **Tagline:** Debug your thinking. Understand your code.
 - **Developer:** Rohith Singothu (`rohith-sin`), solo
 - **Event:** Sarvam AI Year-End Hackathon 2026, Open Initiative track. Closes at 12 AM IST on 30 December 2026.
-- **Priority:** a working, polished product. Judges are 90% of the result, the leaderboard 10%.
+- **Priority:** a working, polished product.
 
 ## Core idea
 
@@ -133,15 +133,15 @@ Deep charcoal theme, Inter and JetBrains Mono. A dashboard with a sidebar, and a
 8. More problems and languages, mistake memory, gamification
 9. Deployment, testing, documentation and demo
 
-Phase 8 is built, without sign-in. Phase 9 is waiting for accounts and approval to deploy. `ARCHITECTURE.md`, `TESTING.md`, `DEMO.md` and `DEPLOYMENT.md` must stay true when the code changes.
+Phase 8 is built, without sign-in. Phase 9 is waiting for accounts and approval to deploy. `ARCHITECTURE.md`, `TESTING.md` and `DEPLOYMENT.md` must stay true when the code changes.
 
 Work on one phase at a time and stop for Rohith's review after each.
 
 ## Working rules
 
 - Run `pytest` in `backend`, and `npm test` and `npm run build` in `frontend`, before every commit. Run `pytest -m live` after changing prompts or Sarvam calls. Keep live runs under 60 chat requests a minute.
-- Ask Rohith before every commit, push, public post or leaderboard form.
-- Commits are authored and committed by Rohith Singothu only, with no AI co-author trailers. Check both before pushing.
+- Ask Rohith before every commit, push, public post or form.
+- Commits are authored and committed by Rohith Singothu only, without co-author trailers. AI assistance is disclosed in the README and must stay there. Check both before pushing.
 - Never commit credentials or recordings. The API key lives in `.env`.
 - Never backdate or manufacture commits.
-- After each phase, report features, files, tests, real API results, credit use, issues, estimated points, and a suggested commit and post.
+- After each phase, report features, files, tests, real API results, issues and a suggested commit in the chat. Credit use and planning go in `private/`.

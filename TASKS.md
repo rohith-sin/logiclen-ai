@@ -110,7 +110,7 @@ Pushed as `c28a9f8`.
 ### Deployment
 
 - [ ] Rohith creates the Supabase and Vercel accounts
-- [ ] Set the daily budget from the real credit balance
+- [ ] Set the daily budget
 - [ ] Private preview, with every check in `DEPLOYMENT.md`
 - [ ] Real voice from a phone, including the open voice items in Phase 2
 - [ ] Public deployment, after approval
@@ -119,9 +119,8 @@ Pushed as `c28a9f8`.
 
 - [x] README with problem statement, diagram, screenshots, languages and roadmap
 - [ ] Live link and video in the README
-- [x] `ARCHITECTURE.md`, `TESTING.md` and `DEMO.md`
-- [x] Demo scripts of 40 seconds, 90 seconds and three minutes
-- [x] Draft posts and leaderboard text, not published
+- [x] `ARCHITECTURE.md` and `TESTING.md`
+- [x] AI assistance disclosed in the README
 - [ ] Demo recording
 
 ## Phase 8: More problems, languages and memory (built, waiting for review)

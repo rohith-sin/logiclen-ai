@@ -25,7 +25,7 @@ npm run build
 | Frontend | 74 tests: whole journeys, misheard expressions, playback, input, progress, XP, achievements, failures | Passed |
 | Types and build | TypeScript and the production build | Passed |
 | Live | 76 tests against the real Sarvam API | See below |
-| GitHub Actions | Backend on Python 3.12, GCC comparison, Postgres counters, frontend | Passed for `aeae75d`, with nothing skipped |
+| GitHub Actions | Backend on Python 3.12, GCC comparison, Postgres counters, frontend | Passed for `a594bd2`, with nothing skipped |
 
 A skipped test is not a passed test.
 
@@ -35,7 +35,7 @@ The GCC comparison runs 232 trusted programs on 7 inputs each: 1,624 runs with t
 
 - Each verified solution is compared with a Python version on all of its test inputs.
 - Correct code written in different ways must pass.
-- For the four newer problems, 41 deliberate mistakes in code and 21 in the thinking must each give the right verdict and cause.
+- For the four newer problems, 42 deliberate mistakes in code and 22 in the thinking must each give the right verdict and cause.
 - Text the student sees before the report is checked for hints at the answer.
 - The interpreter gave the same output as Clang on 1,441 runs of trusted programs. Student code is never compiled.
 
