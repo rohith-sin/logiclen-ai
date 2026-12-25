@@ -144,7 +144,7 @@ def harness(programs):
     # there goes unseen. Passing the sum through a function makes GCC work it out.
     parts = ["#include <stdio.h>", "#include <stdlib.h>", "static int as_is(int v) { return v; }"]
     for number, code in enumerate(programs):
-        code = re.sub(r"if \(\(?((\w+(?:\[\w+\])?) \+ \2)\)?\)", r"if (as_is(\1))", code)
+        code = re.sub(r"if \(\(((\w+(?:\[\w+\])?) \+ \2)\)\) ", r"if (as_is(\1)) ", code)
         parts.append(f"static int program_{number}(int *a, int n) {{\n{code}\nreturn 0;\n}}")
     cases = "\n".join(f"case {n}: status = program_{n}(a, n); break;" for n in range(len(programs)))
     parts.append(
