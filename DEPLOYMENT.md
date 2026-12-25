@@ -106,11 +106,12 @@ Set these in Vercel under Settings, Environment Variables, for Preview and Produ
 - [ ] The API runs in Mumbai: the `x-vercel-id` header of an answer contains `bom1`
 - [ ] A visitor's requests are counted under one name in `private.usage`, and a phone on mobile data gets another name
 - [ ] Speed: `python scripts/benchmark.py <address> --paid`, once after an idle hour and once warm
-- [ ] Try example, playback, likely reasons and all four spoken languages
+- [ ] Try example on all five problems, playback, likely reasons and spoken feedback in every language
 - [ ] A recording from a real phone and from a computer. Audio conversion on Vercel is untested until then
 - [ ] An upload just under 4 MB is accepted and a larger one gets a clear message
 - [ ] With `DAILY_BUDGET_RUPEES=0`, Try example works and says what is missing
 - [ ] `/api/v1/daily` answers 401 without the secret
+- [ ] An own attempt appears in the dashboard and is still there after a refresh
 - [ ] Laptop and phone layouts, with no errors in the browser console
 
 ## If something goes wrong

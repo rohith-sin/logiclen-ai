@@ -59,20 +59,20 @@ Only the latest stage counts.
 
 ### Day 2: Saturday 26 December (Building)
 
-- [ ] Core feature works from start to finish
+- [x] Core feature works from start to finish (locally, on 25 December)
 - [ ] First public deployment
 - [ ] Record a short clip of the core feature
 
 ### Day 3: Sunday 27 December (depth)
 
-- [ ] Add the Sarvam integrations the product needs
-- [ ] Start end-to-end language testing
+- [x] Add the Sarvam integrations the product needs (done early: five products)
+- [ ] Start end-to-end language testing with real speakers
 
 ### Day 4: Monday 28 December (polish)
 
 - [ ] Finish the language matrix
 - [x] Error, loading and empty states; mobile layout (done early, on 25 December)
-- [ ] README complete and tested from a fresh clone
+- [ ] README tested from a fresh clone (written on 25 December)
 - [ ] Submit Sarvam product feedback
 
 ### Day 5: Tuesday 29 December (ship)
@@ -124,20 +124,22 @@ Status: Not planned, Planned, Working, Verified (tested and visible in the publi
 
 2 points per Indian language that works in the app, up to 10 languages. English is not counted here.
 These ten are supported by Sarvam speech to text, text to speech and translation. The columns may change once the product is defined.
-Record Pass, Fail or N/A. A language counts only when its whole user journey passes.
+Record Pass, Fail or N/A.
 
-| Language | Code | Text input | Voice input | Response | Voice output | End to end | Tested on |
+| Language | Code | Text input | Voice input | Spoken feedback | Native speaker | End to end | Tested on |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Hindi | `hi-IN` | Pass (transcript) | Pass (synthetic) | Pass (code and numbers only) | Pass (checked with Saaras) | [ ] | 25 Dec |
-| Bengali | `bn-IN` | | | | | [ ] | |
-| Tamil | `ta-IN` | Pass (transcript) | Pass (synthetic) | Pass (code and numbers only) | Pass (checked with Saaras) | [ ] | 25 Dec |
-| Telugu | `te-IN` | Pass (romanised and script) | Pass (synthetic, and one real speaker) | Pass (code and numbers only) | Pass (checked with Saaras) | [ ] | 25 Dec |
-| Kannada | `kn-IN` | | | | | [ ] | |
-| Malayalam | `ml-IN` | | | | | [ ] | |
-| Marathi | `mr-IN` | | | | | [ ] | |
-| Gujarati | `gu-IN` | | | | | [ ] | |
-| Punjabi | `pa-IN` | | | | | [ ] | |
-| Odia | `od-IN` / `or-IN` | | | | | [ ] | |
+| Hindi | `hi-IN` | Pass | Pass (synthetic) | Pass (checked with Saaras) | No | [ ] | 25 Dec |
+| Bengali | `bn-IN` | Pass | Pass (synthetic) | Pass (checked with Saaras) | No | [ ] | 25 Dec |
+| Tamil | `ta-IN` | Pass | Pass (synthetic) | Pass (checked with Saaras) | No | [ ] | 25 Dec |
+| Telugu | `te-IN` | Pass | Pass (synthetic, and one real speaker) | Pass (checked with Saaras) | Recordings only | [ ] | 25 Dec |
+| Kannada | `kn-IN` | Pass | Pass (synthetic) | Pass (checked with Saaras) | No | [ ] | 25 Dec |
+| Malayalam | `ml-IN` | Pass | Pass (synthetic) | Pass (checked with Saaras) | No | [ ] | 25 Dec |
+| Marathi | `mr-IN` | Pass | Pass (synthetic) | Pass (checked with Saaras) | No | [ ] | 25 Dec |
+| Gujarati | `gu-IN` | Pass | Pass (synthetic) | Pass (checked with Saaras) | No | [ ] | 25 Dec |
+| Punjabi | `pa-IN` | Pass | Pass (synthetic) | Pass (checked with Saaras) | No | [ ] | 25 Dec |
+| Odia | `od-IN` | Pass | Pass (synthetic) | Pass (checked with Saaras) | No | [ ] | 25 Dec |
+
+Every step passes with synthetic speech. *End to end* is ticked only when a person has completed the whole journey in that language in the app. The website itself is in English.
 
 "Synthetic" means speech generated with Bulbul, through the real Saaras and Sarvam 105B APIs. English passed the same test. The only real speaker so far is Rohith, in Telugu on 25 December: two recordings were transcribed and he reported them as heard correctly. A third was rejected with an error, cause not yet known. No other language has had a real speaker.
 
@@ -159,7 +161,9 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 | Product feedback | Once | 10 | 0 | 0 |
 | **Total** | | **365** | **60** | **0** |
 
-All 60 points are for work already in the public repository. No language points are claimed yet, because no real speaker has completed the whole journey, and native speakers have not checked the translated wording.
+The 60 points are for work already in the public repository. After the next push the estimate stays 60, because the new work adds no new product or stage.
+
+Languages could add up to 20. The code supports ten Indian languages and passes with synthetic speech. We claim none until a person has completed the journey, or the organisers confirm that this kind of test counts. Telugu is the easiest: Rohith can do it.
 
 **Our target is 345:** progress 50, seven Sarvam products 50, streak 40, project score 50, languages 20, live link 10, demo 10, README 5, posts 100 and feedback 10.
 
@@ -181,7 +185,9 @@ All 60 points are for work already in the public repository. No language points 
 - **Sarvam products:** Sarvam 105B, Saaras, Prism, Bulbul, Translate
 - **Live link and demo video:** leave empty for now
 
-> LogicLens AI helps programming students see whether a wrong program comes from a wrong idea or a wrong implementation. The first two parts work for "largest element in an array". Saaras turns a spoken explanation into a transcript that the student checks, and Sarvam 105B turns the confirmed text into structured intended logic. It is tested with synthetic Telugu, Tamil, Hindi and English speech so far. It keeps the student's mistakes, quotes their own words for each step and asks about anything they left out. A restricted interpreter now also runs the student's C code and records every step, without correcting it. A deterministic engine then compares the two with a verified solution, says whether the mistake is in the thinking or the code, and finds the smallest input that shows it. A web workspace brings this together: students speak or type, confirm their logic, write C and get a report with the exact line and input behind each mistake. The three runs then play side by side and pause where they part. Prism suggests the wrong idea behind the mistake, and Translate and Bulbul explain it aloud in Telugu, Tamil, Hindi or English.
+Send this only after the next push, because it describes that work:
+
+> LogicLens AI shows programming students whether a bug comes from their idea or from their code. They explain an algorithm aloud in their own language, write it in C, and see the exact step where the two part. Saaras turns speech into a transcript that the student corrects. Sarvam 105B turns it into steps, quoting the student's own words, never fixing a mistake, and asking about anything left out. A restricted interpreter then runs a verified solution, the student's logic and their C code on the same inputs. The verdict comes from those runs, not from a language model. The report shows the cause, the line and the simplest failing input, and the three runs play side by side and pause where they part. Prism suggests the wrong idea behind the mistake, and Mayura and Bulbul explain it aloud. It works for five problems: largest element, linear search, second largest, binary search and bubble sort. Ten Indian languages and English are supported, tested with synthetic speech and one real Telugu speaker so far. A mistake memory in the browser shows what keeps going wrong and what to practise next.
 
 ### Leaderboard update log
 
@@ -205,6 +211,39 @@ Accepted platforms: X, LinkedIn, Instagram, Threads, YouTube, Facebook, Bluesky,
 | --- | --- | --- | --- | --- | --- | --- |
 | | | | [ ] | | [ ] | |
 
+### Drafts, waiting for approval
+
+Publish each on a day when it is true, with a picture or clip from the app. Nothing here has been posted.
+
+**1. The idea** (any day, with the report picture)
+
+> A wrong program can come from a wrong idea or from a slip in the code. Judges only say "wrong answer".
+> I am building LogicLens AI: explain your algorithm aloud in Telugu-English, write it in C, and see the exact step where your thinking and your code part.
+> Built with @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+
+**2. A lesson from building it** (technical readers)
+
+> The hardest rule in LogicLens: never fix the student's logic. A language model wants to complete a half-said algorithm.
+> So Sarvam 105B must quote the student for every step, the server checks the quote, and anything not said becomes a question.
+> @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+
+**3. Five problems** (after the push, with the three-runs clip)
+
+> LogicLens now handles linear search, binary search, second largest and bubble sort. All three versions run side by side: the right logic, what you meant, and what you wrote. Playback stops where they part.
+> No model decides the verdict. It comes from running the programs.
+> @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+
+**4. Languages** (after the push)
+
+> LogicLens can now listen and answer in ten Indian languages and English, using Saaras, Mayura and Bulbul.
+> Honest status: tested with synthetic speech, and with one real speaker in Telugu. If you speak Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Odia, Tamil or Hindi, I would love your corrections.
+> @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+
+**5. Launch** (only when the site is public)
+
+> LogicLens AI is live: [link]. Press Try example, no sign-up. It takes under a minute to see why a student's loop missed the last element.
+> @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+
 ## Product feedback notes
 
 10 points, once, through the [feedback form](https://tally.so/r/EqK2bo) using the registered email.
@@ -220,6 +259,9 @@ Accepted platforms: X, LinkedIn, Instagram, Threads, YouTube, Facebook, Bluesky,
 | 25 Dec | Saaras v4 | With a fixed `language_code`, silence and noise return a stray word ("ఆ."), and no probability is given to filter it | Silence, hiss and noise files with `te-IN` | Apps must give up the language hint to detect missing speech | Return a confidence value for fixed languages too | Reproduced |
 | 25 Dec | Saaras v4 | MP4 audio is rejected when labelled `video/mp4`, although MP4 is listed as supported | Upload an AAC `.mp4` with the Python SDK, which takes the type from the file name | Confusing for apps that accept phone recordings | Accept `video/mp4` with an audio track, or explain it in the docs | Observed once |
 | 25 Dec | Mayura | A spoken condition lost a number: "i less than n minus 1 is 1 less than 1" came back in Telugu and Tamil without one of the 1s | `modern-colloquial` and `code-mixed`, English to `te-IN` and `ta-IN` | A technical explanation can become wrong. Writing the condition as code between backticks avoided it in all our tests | Document how to protect code and terms, or add a "do not translate" marker | Observed in both languages |
+| 25 Dec | Sarvam 105B | With a JSON schema and longer prompts, some answers never ended: the text ran on until `max_tokens` | Strict `json_schema`, temperature 0, the same prompt fails the same way. A complete JSON example in the prompt, a lower `max_tokens` and a retry at 0.2 solved it | Slow failures that are paid for | Stop when the JSON object is complete, or document that an example is needed | Observed several times in development |
+| 25 Dec | Sarvam 105B | Asked to copy the student's exact words, it translated a Marathi word to "smaller", and wrote a Malayalam quote in Telugu letters | Structured extraction with evidence fields. Naming the script in the prompt fixed both | Quotes that should be checked against the source do not match it | Keep the source script and language in copied text | Observed once each |
+| 25 Dec | Bulbul and Saaras | Short lists were heard wrongly in a round trip: Odia "1, 2" came back as "ଏ 2" and Gujarati "1, 2" as "A12" | Bulbul speech, transcribed by Saaras v4. We cannot tell which of the two is at fault | Numbers in technical speech need care | Check how digits between commas are spoken and heard | Observed once each, synthetic speech |
 | 25 Dec | Saaras v4 | "a of i" inside a Telugu sentence is often heard as "If i", even with it set as a key term | Synthetic Telugu speech, `codemix` | Spoken code needs manual correction | A mode or key terms for spoken code | Reproduced with synthetic speech |
 
 ## Deployment checklist

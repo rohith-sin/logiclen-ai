@@ -37,7 +37,7 @@ From these, identify conceptual mistakes, implementation mistakes, both together
 | C execution | pycparser and a restricted interpreter with tracing | In use |
 | Comparison | Deterministic engine with counterexamples | In use |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide React, Monaco Editor, custom SVG animation | In use |
-| Data | Supabase, with a guest mode for judges | Phase 8 |
+| Data | Guest progress in the browser. Supabase only for usage counts | In use |
 | Hosting | One Vercel project for the website and the API, Supabase for usage counts, Render as fallback. See `DEPLOYMENT.md` | Prepared, not deployed |
 
 Inside `execution/`, code flows one way: `source.py` (comments, headers) → `checker.py` (parse, reject unsupported code before running) → `interpreter.py` (run and record) → `trace.py` (the format). `expressions.py` holds shared operator rules, and `engine.py` is the entry point: `execute(code, inputs)`.
@@ -50,7 +50,7 @@ Inside `execution/`, code flows one way: `source.py` (comments, headers) → `ch
 - Paid calls fail closed: with no database, no budget or no answer from the database, a hosted server refuses them. Never rely on CORS for protection.
 - `compare_once` in `main.py` shares one report between the routes. Never change the returned report.
 - `tests/c_programs.py` holds trusted programs only. Never compile student code, in tests or anywhere else.
-- To add a problem, add its `inputs` in `problems.py`. The engine needs no change.
+- To add a problem: its inputs, steps and `shape` in `problems.py`, a writer for the shape in `comparison/logic.py`, the reference, its causes, an example, and cases in `tests/problem_cases.py` and `problem_explanations.py`.
 
 Inside `comparison/`: `logic.py` writes the six intent steps as C, `inputs.py` lists test inputs simplest first, `engine.py` decides the verdict from behaviour, `divergence.py` matches traces by array element, `explain.py` states the cause, and `timeline.py` lines up the traces for playback.
 
@@ -58,7 +58,8 @@ Inside `comparison/`: `logic.py` writes the six intent steps as C, `inputs.py` l
 - Every explanation must come from a trace or from counts over the tested inputs. State a general cause only if runs on several array lengths confirm it, and never say "correct" or "right" for something that was only tested. Add a case to `test_explain.py` for each new kind of cause.
 - Return no findings, traces or reference while the student's logic is unclear or their code cannot run.
 - `replay()` marks a split only if a result is wrong. A different path to the same answer is never a mistake. A split is shown only once the blamed code has run.
-- `write_c`, the element matching and the timeline fit problems with one loop over one array. Problems with more loops need their own versions.
+- A problem's `shape` (scan, find, two_best, halving, sort) chooses how its steps become C, how traces are matched and which class in `causes.py` explains them.
+- Every explanation has an `area` (loop, start, comparison, update, output, other). Mistake memory counts it.
 
 Backend modules in `backend/app`:
 
@@ -68,6 +69,8 @@ Backend modules in `backend/app`:
 | `audio.py` | Checks recordings and converts them to 16 kHz WAV, in memory |
 | `transcription.py` | Saaras speech to text |
 | `intent.py` | Sarvam 105B intent extraction, with checks against the student's words |
+| `intent_steps.py` | Steps, prompt rules and checks for every shape except the first problem's |
+| `languages.py` | The eleven languages, their Bulbul voices and scripts. Add a language here and in `content.ts` |
 | `problems.py` | Problem catalogue, variable names and test input format. No reference answers here |
 | `execution/` | Checks and interprets student C code and records the trace. No Sarvam imports |
 | `comparison/` | Runs all three versions, decides the verdict, finds counterexamples. Holds the reference solutions |
@@ -77,11 +80,13 @@ Backend modules in `backend/app`:
 | `limits.py` | Request limits and the daily budget in rupees. Every paid call must go through `limits.spend` before it is made |
 | `usage.py` | Where counts are kept: Supabase, or memory on a developer's computer. The SQL is in `supabase/usage.sql` |
 
-In `frontend/src`: `App.tsx` (hash routes), `Home.tsx` (sidebar shell), `Workspace.tsx` (all workspace state and the example), `api.ts` (all requests), and `components/`.
+In `frontend/src`: `App.tsx` (hash routes), `Home.tsx` (sidebar shell), `pages/` (dashboard, mistake memory, achievements, settings), `Workspace.tsx` (all workspace state and the example), `progress.ts` (attempts and everything worked out from them), `api.ts` (all requests), and `components/`.
 
 - Any edit to the explanation or code clears the logic, confirmation or report that depended on it.
 - Answers to our questions are added to the explanation as the student's words only. Never add the question text.
 - "Try example" makes real requests. Only if Sarvam cannot answer does it use `fixtures/examples.json`, earlier real answers, and then the screen must say so. The comparison is always live. A student's own explanation never gets a saved answer.
+- Progress is a list of attempts in `localStorage`. XP, streaks, achievements and advice are computed from it, never stored. Never keep code, explanations or recordings, and never count the example.
+- `drafts.ts` keeps unfinished work in memory only.
 - `playback.ts` turns a replay into what each panel shows. The frame number is the only playback state, so every moment looks the same however it was reached. Never invent steps in the interface.
 - `fixtures/replays.json` holds real replays for the interface tests. If `test_replay.py` says it is out of date, delete it and run that test again.
 - Colour tokens are in `index.css`. Do not use other colours.
@@ -100,7 +105,7 @@ Before changing Sarvam code, read <https://docs.sarvam.ai/api/developer-tools/bu
 
 ## Product scope
 
-- **Problems:** largest element, second-largest distinct element, linear search, binary search, bubble sort. Finish the first end to end before adding others.
+- **Problems:** largest element, second-largest distinct element, linear search, binary search, bubble sort. All work end to end.
 - **Screens:** landing, sign-in and onboarding, dashboard, problem library, fullscreen coding workspace, three-way visualiser, AI debug report, mistake memory, achievements and profile.
 - **Signature feature:** three synchronised execution panels with array animation, variables, active indexes, highlighted code lines, a timeline, playback controls and divergence detection.
 
@@ -128,7 +133,7 @@ Deep charcoal theme, Inter and JetBrains Mono. A dashboard with a sidebar, and a
 8. More problems and languages, mistake memory, gamification
 9. Deployment, testing, documentation and demo
 
-Rohith chose to do phase 9 before phase 8. Phase 8 stays planned: second-largest distinct element, linear search, binary search, bubble sort, more Indian languages, mistake memory, gamification and achievements, and dashboard improvements.
+Phase 8 is built, without sign-in. Phase 9 is waiting for accounts and approval to deploy. `ARCHITECTURE.md`, `TESTING.md`, `DEMO.md` and `DEPLOYMENT.md` must stay true when the code changes.
 
 Work on one phase at a time and stop for Rohith's review after each.
 

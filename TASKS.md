@@ -115,17 +115,22 @@ Pushed as `c28a9f8`.
 
 ### Documentation and demo
 
-- [ ] README with problem statement, architecture diagram, screenshots, roadmap, live link and video
-- [ ] Updated leaderboard description and a 40 to 60 second demo script
+- [x] README with problem statement, diagram, screenshots, languages and roadmap
+- [ ] Live link and video in the README
+- [x] `ARCHITECTURE.md`, `TESTING.md` and `DEMO.md`
+- [x] Demo scripts of 40 seconds, 90 seconds and three minutes
+- [x] Draft posts and leaderboard text, not published
 - [ ] Demo recording
 
-## Phase 8: More problems, languages and memory (planned, after deployment)
+## Phase 8: More problems, languages and memory (built, waiting for review)
 
-- [ ] Second-largest distinct element
-- [ ] Linear search
-- [ ] Binary search
-- [ ] Bubble sort
-- [ ] Additional Indian languages
-- [ ] Mistake memory
-- [ ] Gamification and achievements
-- [ ] Dashboard improvements, with sign-in
+- [x] Second-largest distinct element, linear search, binary search and bubble sort, each from explanation to playback
+- [x] Seven more languages: Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia
+- [x] Mistake memory in the browser, without code, words or recordings
+- [x] Dashboard, XP, levels, streak, six achievements and settings, from real attempts only
+- [x] Recommendations from the latest mistakes
+- [x] Unfinished work survives leaving a problem and playing the example
+- [x] Fix: "minus one" said before the loop was lost, so right logic could be judged wrong
+- [ ] Review and approval
+- [ ] Native speakers check the new languages
+- [ ] Optional sign-in (not planned before the deadline)
