@@ -1,12 +1,13 @@
 import { Check, Lightbulb, LoaderCircle, Pencil } from "lucide-react";
 import { useState } from "react";
-import type { Logic, StepName } from "../types";
+import type { Logic, LogicStepSpec, StepName } from "../types";
 import { LogicCards } from "./LogicCards";
 import { VoiceInput } from "./VoiceInput";
 
 export type ThinkingTask = "transcribing" | "reading" | null;
 
 interface Props {
+  steps: LogicStepSpec[];
   explanation: string;
   /** What speech recognition returned, before any edits. */
   heard: { text: string; note: string } | null;
@@ -87,6 +88,7 @@ export function ThinkingPanel(props: Props) {
               </button>
             </div>
             <LogicCards
+              steps={props.steps}
               logic={logic}
               confirmed={confirmed}
               disabled={busy}

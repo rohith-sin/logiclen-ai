@@ -28,7 +28,15 @@ class Moment(BaseModel):
 class Divergence(BaseModel):
     """The first point where two versions part on the same input."""
 
-    kind: Literal["not_checked", "different_answer", "runtime_error", "never_ends", "output"]
+    kind: Literal[
+        "not_checked",
+        "different_answer",
+        "different_range",
+        "different_array",
+        "runtime_error",
+        "never_ends",
+        "output",
+    ]
     element: int | None = Field(description="The array index being handled, if there is one.")
     baseline: Version
     other: Version
@@ -117,6 +125,8 @@ class Split(BaseModel):
 class ReplayRun(VersionRun):
     answer: str | None = Field(description='The expression that is printed, such as "max".')
     index: str | None = Field(description='The loop variable, such as "i".')
+    pointers: list[str] = Field(description='Variables that point into the array, such as "mid".')
+    range: list[str] = Field(description='Binary search only: the ends of the range, if known.')
 
 
 class Replay(BaseModel):

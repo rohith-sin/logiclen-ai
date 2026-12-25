@@ -3,6 +3,7 @@ import type {
   Feedback,
   FeedbackLanguage,
   Finding,
+  Input,
   Logic,
   MistakeIdeas,
   Problem,
@@ -60,14 +61,14 @@ export const readLogic = (problem_id: string, explanation: string) =>
     (body) => body.intended_algorithm,
   );
 
-export const runCode = (problem_id: string, code: string, a: number[]) =>
-  post<Execution>("/execute", { problem_id, code, input: { a } });
+export const runCode = (problem_id: string, code: string, input: Input) =>
+  post<Execution>("/execute", { problem_id, code, input });
 
 export const analyse = (problem_id: string, intended_algorithm: Logic, code: string) =>
   post<Report>("/compare", { problem_id, intended_algorithm, code, confirmed: true });
 
-export const replay = (problem_id: string, intended_algorithm: Logic, code: string, a: number[]) =>
-  post<Replay>("/replay", { problem_id, intended_algorithm, code, confirmed: true, input: { a } });
+export const replay = (problem_id: string, intended_algorithm: Logic, code: string, input: Input) =>
+  post<Replay>("/replay", { problem_id, intended_algorithm, code, confirmed: true, input });
 
 /** The server compares again, so only a real report can be classified or spoken. */
 export const findIdeas = (

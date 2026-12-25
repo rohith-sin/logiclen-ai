@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import fixtures from "../fixtures/replays.json";
+import problems from "../fixtures/problems.json";
 import { HOLD } from "../playback";
-import type { Finding, Replay } from "../types";
+import type { Finding, Input, Problem, Replay } from "../types";
 import { Visualiser } from "./Visualiser";
 
 const replays = fixtures as unknown as Record<keyof typeof fixtures, Replay>;
@@ -24,8 +25,8 @@ const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("b
 const at = () => Number(screen.getByRole<HTMLInputElement>("slider").value);
 const panel = (name: string) => within(screen.getByRole("region", { name }));
 
-async function open(load = vi.fn(async (_: number[]) => replays.example), findings = [finding("implementation", [1, 2])]) {
-  const props = { testInput: [3, 5, 2, 9], findings, load };
+async function open(load = vi.fn(async (_: Input) => replays.example), findings = [finding("implementation", [1, 2])]) {
+  const props = { problem: problems[0] as unknown as Problem, testInput: { a: [3, 5, 2, 9] }, findings, load };
   const view = render(<Visualiser {...props} watch={0} />);
   await settle();
   return { load, watch: () => view.rerender(<Visualiser {...props} watch={1} />) };
@@ -111,7 +112,7 @@ test("keyboard shortcuts work inside, but not while typing an input", async () =
 });
 
 test("switching the input while playing starts the new one, and shows only its data", async () => {
-  const load = vi.fn(async (input: number[]) => (input[0] === 4 ? replays.same : replays.example));
+  const load = vi.fn(async (input: Input) => (input.a[0] === 4 ? replays.same : replays.example));
   await open(load);
   fireEvent.click(button("Play"));
   await moments(3);
@@ -119,19 +120,19 @@ test("switching the input while playing starts the new one, and shows only its d
   fireEvent.click(button("Run it"));
   expect(screen.queryByRole("slider")).toBeNull(); // nothing old is shown meanwhile
   await settle();
-  expect(load).toHaveBeenLastCalledWith([4, 4]);
+  expect(load).toHaveBeenLastCalledWith({ a: [4, 4] });
   expect(at()).toBe(0);
   expect(button("Play")).toBeTruthy();
   expect(screen.getByText("Now replaying [4, 4]: your custom input.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Jump to the difference" })).toBeNull();
   fireEvent.click(button(/Your test input/));
   await settle();
-  expect(load.mock.calls.filter(([input]) => input[0] === 3)).toHaveLength(1); // kept from before
+  expect(load.mock.calls.filter(([input]) => input.a[0] === 3)).toHaveLength(1); // kept from before
 });
 
 test("a slow answer for an old input never replaces the new one", async () => {
   const waiting: Record<number, (replay: Replay) => void> = {};
-  const load = vi.fn((input: number[]) => new Promise<Replay>((resolve) => (waiting[input[0]!] = resolve)));
+  const load = vi.fn((input: Input) => new Promise<Replay>((resolve) => (waiting[input.a[0]!] = resolve)));
   await open(load);
   fireEvent.click(button(/Simplest failing input/));
   await act(async () => waiting[1]!(replays.error));
@@ -140,10 +141,10 @@ test("a slow answer for an old input never replaces the new one", async () => {
 });
 
 test("starts with the failing input when the student's own does not show the mistake", async () => {
-  const load = vi.fn(async (input: number[]) => (input[0] === 3 ? replays.same : replays.error));
+  const load = vi.fn(async (input: Input) => (input.a[0] === 3 ? replays.same : replays.error));
   await open(load);
   await settle();
-  expect(load.mock.calls).toEqual([[[3, 5, 2, 9]], [[1, 2]]]);
+  expect(load.mock.calls).toEqual([[{ a: [3, 5, 2, 9] }], [{ a: [1, 2] }]]);
   expect(screen.getByText(/this one was chosen to show the mistake/)).toBeTruthy();
 });
 
@@ -168,7 +169,7 @@ test("a runtime error is shown in words", async () => {
 });
 
 test("a failed request can be tried again", async () => {
-  const load = vi.fn(async (_: number[]): Promise<Replay> => replays.example).mockRejectedValueOnce(new Error("Try again in 9 s."));
+  const load = vi.fn(async (_: Input): Promise<Replay> => replays.example).mockRejectedValueOnce(new Error("Try again in 9 s."));
   await open(load);
   expect(screen.getByRole("alert").textContent).toContain("Try again in 9 s.");
   fireEvent.click(button("Try again"));

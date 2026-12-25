@@ -2,7 +2,8 @@ import { BookOpen, List, Play } from "lucide-react";
 import type { ReactNode } from "react";
 import { HeroDemo } from "./components/HeroDemo";
 import { Wordmark } from "./components/Logo";
-import { UPCOMING, VERSIONS } from "./content";
+import { VERSIONS } from "./content";
+import { showInput } from "./parseInput";
 import type { Problem, Version } from "./types";
 
 export type HomePage = "problems" | "how";
@@ -115,16 +116,6 @@ function Library({ problems, error, onRetry }: Omit<Props, "page">) {
           ))}
         </div>
       )}
-      <div className="mt-7 flex flex-wrap items-center gap-2.5">
-        <h3 className="mr-1.5 text-soft">Not ready yet</h3>
-        <ul className="contents">
-          {UPCOMING.map((title) => (
-            <li key={title} className="rounded-md border border-dashed border-line px-3 py-1.5 text-soft">
-              {title}
-            </li>
-          ))}
-        </ul>
-      </div>
     </section>
   );
 }
@@ -153,7 +144,7 @@ function ProblemCard({ problem }: { problem: Problem }) {
         <p className="mt-1 max-w-[60ch] text-soft">{problem.statement}</p>
       </div>
       <p className="font-mono text-[15px]">
-        [{problem.example.a.join(", ")}] <span className="px-1.5 font-sans text-soft">prints</span>{" "}
+        {showInput(problem.example)} <span className="px-1.5 font-sans text-soft">prints</span>{" "}
         {problem.example_output}
       </p>
       <a
@@ -233,7 +224,7 @@ function HowItWorks() {
       <h1 className="text-3xl font-semibold tracking-tight">How LogicLens finds a mistake</h1>
       <ol className="mt-6 max-w-[68ch] list-decimal space-y-3 pl-5 text-[17px] marker:text-soft">
         <li>You explain your algorithm by voice or text, in any mix of languages.</li>
-        <li>Sarvam AI writes it down as six steps. You check them, and nothing is corrected.</li>
+        <li>Sarvam AI writes it down as short steps. You check them, and nothing is corrected.</li>
         <li>You write the same algorithm in C.</li>
         <li>
           LogicLens runs a checked solution, your steps and your code on hundreds of inputs, and

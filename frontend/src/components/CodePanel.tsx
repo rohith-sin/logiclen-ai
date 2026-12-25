@@ -1,12 +1,14 @@
 import { Code2, LoaderCircle, Play } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
-import { parseInput } from "../parseInput";
+import { fieldsOf, parseFields } from "../parseInput";
 import type { Focus } from "./CodeEditor";
-import type { CodeProblem, Execution } from "../types";
+import type { CodeProblem, Execution, Input, Problem } from "../types";
+import { InputFields } from "./InputFields";
 
 const CodeEditor = lazy(() => import("./CodeEditor"));
 
 interface Props {
+  problem: Problem;
   code: string;
   problems: CodeProblem[];
   focus: Focus | null;
@@ -15,18 +17,23 @@ interface Props {
   locked: boolean;
   error: string | null;
   /** The test input when the panel opens. */
-  input: number[];
+  input: Input;
   onCode: (code: string) => void;
-  onInput: (input: number[]) => void;
-  onRun: (input: number[]) => void;
+  onInput: (input: Input) => void;
+  onRun: (input: Input) => void;
 }
+
+/** The variables that exist before the student's first line. */
+export const namesOf = (problem: Problem) =>
+  problem.inputs.flatMap(({ name, length_name }) => (length_name ? [name, length_name] : [name]));
 
 export function CodePanel(props: Props) {
   const { code, problems, focus, result, running, locked, error } = props;
-  const [text, setText] = useState(props.input.join(", "));
-  const input = parseInput(text);
+  const [fields, setFields] = useState(() => fieldsOf(props.problem, props.input));
+  const input = parseFields(props.problem, fields);
   const wrong = typeof input === "string" ? input : null;
   const failure = result?.runtime_error;
+  const ready = namesOf(props.problem);
 
   return (
     <section aria-labelledby="code-title" className="flex flex-col overflow-hidden bg-panel lg:min-h-0 lg:rounded-lg lg:border lg:border-line">
@@ -54,9 +61,13 @@ export function CodePanel(props: Props) {
           <div className="pointer-events-none absolute top-3 right-4 left-[4.4rem] max-w-[46ch] text-soft">
             <p className="leading-[22px]">Write your C code here.</p>
             <p className="mt-3">
-              <code className="font-mono text-[14px] text-ink">a</code> and{" "}
-              <code className="font-mono text-[14px] text-ink">n</code> already hold the input. Print
-              your answer with <code className="font-mono text-[14px] text-ink">printf</code>.
+              {ready.map((name, index) => (
+                <span key={name}>
+                  {index > 0 && (index === ready.length - 1 ? " and " : ", ")}
+                  <code className="font-mono text-[14px] text-ink">{name}</code>
+                </span>
+              ))}{" "}
+              already hold the input. Print your answer with <code className="font-mono text-[14px] text-ink">printf</code>.
             </p>
             <p className="mt-2">
               You can use int, arrays, if, for and while. A main function is optional.
@@ -90,20 +101,22 @@ export function CodePanel(props: Props) {
       )}
 
       <footer className="flex min-h-16 shrink-0 flex-wrap items-center gap-3 border-t border-line px-4 py-3">
-        <label className="flex min-w-0 flex-1 basis-52 items-center gap-2">
-          <span className="shrink-0 text-soft">Test input</span>
-          <input
-            className="field min-w-0 font-mono text-[14px]"
-            value={text}
-            aria-invalid={Boolean(wrong)}
-            aria-describedby={wrong ? "input-error" : undefined}
-            onChange={(event) => {
-              setText(event.target.value);
-              const next = parseInput(event.target.value);
-              if (typeof next !== "string") props.onInput(next);
+        <div className="flex min-w-0 flex-1 basis-60 items-center gap-2">
+          <span className="shrink-0 text-soft" aria-hidden>
+            Test input
+          </span>
+          <InputFields
+            problem={props.problem}
+            label="Test input"
+            fields={fields}
+            wrong={wrong ? "input-error" : undefined}
+            onChange={(next) => {
+              setFields(next);
+              const values = parseFields(props.problem, next);
+              if (typeof values !== "string") props.onInput(values);
             }}
           />
-        </label>
+        </div>
         <button
           className="btn"
           disabled={locked || running || Boolean(wrong)}

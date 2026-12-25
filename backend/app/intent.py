@@ -6,8 +6,10 @@ import re
 import unicodedata
 from collections.abc import Callable, Iterable
 
+from pydantic import BaseModel
 from sarvamai import SarvamAI
 
+from . import intent_steps
 from .errors import ServiceError, sarvam_errors
 from .problems import Problem
 from .schemas import (
@@ -122,8 +124,9 @@ def build_messages(problem: Problem, explanation: str) -> list[dict]:
         "variables": problem.variables,
         "student_explanation": explanation,
     }
+    prompt = SYSTEM_PROMPT if problem.shape == "scan" else intent_steps.system_prompt(problem)
     return [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": prompt},
         {"role": "user", "content": json.dumps(user, ensure_ascii=False)},
     ]
 
@@ -157,12 +160,46 @@ def is_valid_expression(expression: str, variables: Iterable[str]) -> bool:
     return bool(text) and not depth
 
 
-def _check_expressions(output: ModelOutput, problem: Problem) -> None:
-    for name in STEP_NAMES:
-        step: Step = getattr(output, name)
+# Words that only some steps may use.
+_STEP_WORDS = {
+    "after_match": {"stop", "continue"},
+    "early_stop": {"stop"},
+    "not_found": {"else"},
+    "update": {"swap"},
+}
+
+
+def is_valid_step(problem: Problem, step: str, expression: str) -> bool:
+    """Whether one step of a problem's logic is written in the small language we can run."""
+    if problem.shape == "scan":
+        return is_valid_expression(expression, problem.variables)
+    words = _STEP_WORDS.get(step, set())
+    if step in ("after_match", "early_stop"):
+        return expression.strip() in words
+    # Commas separate actions, and the two sides of a swap.
+    if "," in expression:
+        if step not in ("update", "second_update", "direction_true", "direction_false"):
+            return False
+        expression = expression.replace(",", " ")
+    return is_valid_expression(expression, {*problem.variables, *words, "INT_MIN", "INT_MAX"})
+
+
+def _check_expressions(output, problem: Problem, last_try: bool = False) -> None:
+    for name in problem.step_names:
+        step = getattr(output, name)
         if step.status is StepStatus.missing or not (step.expression or "").strip():
             continue
-        if not is_valid_expression(step.expression, problem.variables):
+        text = step.expression
+        if problem.shape != "scan":
+            # A step about another variable is dropped later, and the student is asked.
+            text = intent_steps.own_part(name, text.strip().rstrip(";"))
+            if text is None:
+                continue
+        if not is_valid_step(problem, name, text):
+            if last_try and problem.shape != "scan":
+                # Better to ask the student about one step than to give up on all of them.
+                step.status = StepStatus.missing
+                continue
             raise ValueError(f"invalid expression for {name}")
 
 
@@ -277,16 +314,19 @@ class IntentExtractor:
     ) -> IntentResponse:
         """Read an explanation. `before_call` runs before every model call and may refuse it."""
         messages = build_messages(problem, explanation)
+        source = _normalise(explanation)
+        first = problem.shape == "scan"
+        contract = ModelOutput if first else intent_steps.output_model(problem.id)
         attempts = 3
         for attempt in range(attempts):
             before_call()
-            response = self._call(messages)
+            response = self._call(messages, contract, again=attempt > 0)
             choice = response.choices[0]
             try:
-                output = ModelOutput.model_validate_json(
+                output = contract.model_validate_json(
                     choice.message.content or ""
                 )
-                _check_expressions(output, problem)
+                _check_expressions(output, problem, last_try=attempt == attempts - 1)
             except ValueError as error:  # includes pydantic.ValidationError
                 logger.warning(
                     "Unusable model output (attempt %d, finish_reason=%s, %s)",
@@ -295,12 +335,21 @@ class IntentExtractor:
                     type(error).__name__,
                 )
                 continue
-            if attempt < attempts - 1 and _contradicts_itself(output, explanation):
+            unsure = (
+                _contradicts_itself(output, explanation)
+                if first
+                else intent_steps.contradicts_itself(output, problem, source, _normalise)
+            )
+            if attempt < attempts - 1 and unsure:
                 # Ask again. If it never agrees with itself, the comparison is dropped
                 # and the student is asked, rather than guessing.
                 logger.info("Contradictory comparison (attempt %d)", attempt + 1)
                 continue
-            algorithm = finalise(output, explanation)
+            algorithm = (
+                finalise(output, explanation)
+                if first
+                else intent_steps.finalise(output, problem, source, _normalise)
+            )
             usage = response.usage
             return IntentResponse(
                 problem_id=problem.id,
@@ -318,21 +367,24 @@ class IntentExtractor:
             502, "The language model returned an unusable answer. Try again.", "unusable_answer"
         )
 
-    def _call(self, messages: list[dict]):
+    def _call(self, messages: list[dict], contract: type[BaseModel], again: bool = False):
+        first_problem = contract is ModelOutput
         with sarvam_errors("language"):
             return self._client.chat.completions_v2(
                 model=self._model,
                 messages=messages,
-                temperature=0,
+                # The same question gets the same unusable answer, so a retry varies a little.
+                temperature=0.2 if again and not first_problem else 0,
                 # The API does not reason when a JSON schema is set, so say so.
                 reasoning_effort="none",
-                max_tokens=4096,
+                # A good answer takes about 500. Now and then one never ends.
+                max_tokens=4096 if first_problem else 1500,
                 response_format={
                     "type": "json_schema",
                     "json_schema": {
                         "name": "intended_algorithm",
                         "strict": True,
-                        "schema": ModelOutput.model_json_schema(),
+                        "schema": contract.model_json_schema(),
                     },
                 },
                 request_options={

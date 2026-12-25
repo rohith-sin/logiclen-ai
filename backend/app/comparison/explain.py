@@ -24,10 +24,14 @@ Behaviour = tuple
 class Outcome:
     """What the two versions did on one tested input."""
 
-    array: Array
+    values: dict
     right: Behaviour  # the expected logic
     baseline: Behaviour
     other: Behaviour
+
+    @property
+    def array(self) -> Array:
+        return self.values["a"]
 
 
 # What a version printed, if it was the same kind of value on every tested input.
@@ -46,8 +50,9 @@ FAILS_WHEN: list[tuple[str, Callable[[Array], bool]]] = [
 ]
 
 
-def _text(array: Array) -> str:
-    return f"[{', '.join(map(str, array))}]"
+def _text(values: dict) -> str:
+    target = f" with target {values['target']}" if "target" in values else ""
+    return f"[{', '.join(map(str, values['a']))}]{target}"
 
 
 def _values(condition: Condition) -> str:
@@ -99,32 +104,41 @@ def _first_setter(trace: Trace) -> Step | None:
     return next((s for s in steps if any(c.name == trace.answer for c in s.changes)), None)
 
 
-class _Explainer:
+class Explainer:
+    """For one loop over one array. Other kinds of algorithm build on it in causes.py."""
+
+    fails_when = [(text, lambda v, holds=holds: holds(v["a"])) for text, holds in FAILS_WHEN]
+
     def __init__(
         self,
         baseline: Trace,
         other: Trace,
         split: Divergence,
-        array: Array,
+        values: dict,
         outcomes: list[Outcome],
-        probe: Callable[[Array], tuple[Trace, Trace]],
+        probe: Callable[[dict], tuple[Trace, Trace]],
     ):
         self.baseline, self.other, self.split = baseline, other, split
-        self.array, self.outcomes, self.probe = array, outcomes, probe
+        self.values, self.array = values, values["a"]
+        self.outcomes, self._probe = outcomes, probe
         self.us, self.them = baseline.version, other.version
         self.us_text = SUBJECT[self.us][0].lower() + SUBJECT[self.us][1:]
-        self.Them, self.on = SUBJECT[other.version], f"On input {_text(array)}"
+        self.Them, self.on = SUBJECT[other.version], f"On input {_text(values)}"
+
+    def probe(self, array: Array) -> tuple[Trace, Trace]:
+        return self._probe({"a": array})
+
+    def find_cause(self):
+        """The cause, the example and the step to point at, or None if nothing is certain."""
+        parts = self._printing()
+        if not parts and self.split.kind == "not_checked":
+            parts = self._skipped()
+        if not parts and self.split.kind == "different_answer":
+            parts = self._answer()
+        return parts or self._start()
 
     def explain(self) -> Explanation:
-        if self.other.result.runtime_error:
-            parts = self._error()
-        else:
-            parts = self._printing()
-            if not parts and self.split.kind == "not_checked":
-                parts = self._skipped()
-            if not parts and self.split.kind == "different_answer":
-                parts = self._answer()
-            parts = parts or self._start()
+        parts = self._error() if self.other.result.runtime_error else self.find_cause()
         cause, example, step = parts or (None, None, None)
         return Explanation(
             cause=cause or f"{self.Them} does not give the same result as {self.us_text}.",
@@ -140,9 +154,9 @@ class _Explainer:
         total = len(self.outcomes)
         count = "all" if len(failed) == total else f"{len(failed)} of the"
         count = f"{self.Them} and {self.us_text} differed on {count} {total} tested inputs"
-        for text, holds in FAILS_WHEN:
+        for text, holds in self.fails_when:
             if len(failed) >= MIN_CASES and all(
-                holds(o.array) == (o.other != o.baseline) for o in self.outcomes
+                holds(o.values) == (o.other != o.baseline) for o in self.outcomes
             ):
                 return f"{count}: exactly those where {text}."
         return f"{count}."
@@ -408,14 +422,3 @@ class _Explainer:
             if all(other[1] == value(array, right) for array, right, other in shown):
                 return f"{self.Them} prints {text} on every tested input."
         return None
-
-
-def explain(
-    baseline: Trace,
-    other: Trace,
-    split: Divergence,
-    array: Array,
-    outcomes: list[Outcome],
-    probe: Callable[[Array], tuple[Trace, Trace]],
-) -> Explanation:
-    return _Explainer(baseline, other, split, array, outcomes, probe).explain()

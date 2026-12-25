@@ -12,6 +12,8 @@ from test_execution import SKIPS_LAST, largest
 from app.comparison import NotReady, replay
 from app.execution import execute
 from app.main import app
+from app.problems import PROBLEMS
+from app.schemas import IntendedAlgorithm
 
 RIGHT = largest()
 BACKWARDS = """int m = a[n-1];
@@ -253,7 +255,21 @@ def test_interface_fixtures_are_real_replays():
         name: replay(PROBLEM, logic(**changes), code, {"a": values}).model_dump(mode="json")
         for name, (code, values, changes) in SHARED.items()
     }
-    if not FIXTURES.exists():
-        FIXTURES.parent.mkdir(exist_ok=True)
-        FIXTURES.write_text(json.dumps(real, separators=(",", ":")) + "\n", encoding="utf-8")
-    assert json.loads(FIXTURES.read_text(encoding="utf-8")) == real
+    # The same example students that the website plays for the other problems.
+    examples = json.loads((FIXTURES.parent / "examples.json").read_text(encoding="utf-8"))
+    for name in ("linear-search", "binary-search", "bubble-sort"):
+        thinking = IntendedAlgorithm.model_validate(examples[name]["savedLogic"])
+        done = replay(PROBLEMS[name], thinking, examples[name]["code"], PROBLEMS[name].example)
+        real[name] = done.model_dump(mode="json")
+    same_as_file(FIXTURES, real)
+
+
+def test_interface_problem_list_is_real():
+    listed = TestClient(app).get("/api/v1/problems").json()
+    same_as_file(FIXTURES.with_name("problems.json"), listed)
+
+
+def same_as_file(path: Path, real) -> None:
+    if not path.exists():
+        path.write_text(json.dumps(real, separators=(",", ":")) + "\n", encoding="utf-8")
+    assert json.loads(path.read_text(encoding="utf-8")) == real

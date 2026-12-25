@@ -306,7 +306,7 @@ def suggest_misconceptions(
     report = find_mistakes(body)
     limits.spend(visitor, "decision")
     return classifier.classify(
-        find_problem(body.problem_id).statement,
+        find_problem(body.problem_id),
         body.explanation,
         body.intended_algorithm,
         body.code,

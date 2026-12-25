@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 import { MAX_RECORDING_BYTES, transcribe } from "./api";
-import { EXAMPLE } from "./content";
-import type { Logic, Report } from "./types";
+import { EXAMPLES } from "./content";
+import problems from "./fixtures/problems.json";
+import type { Logic, Problem, Report } from "./types";
 
 // Monaco needs a real browser. A plain text box stands in for it here.
 vi.mock("./components/CodeEditor", () => ({
@@ -73,17 +74,9 @@ const REPORT: Report = {
   questions: [],
   code_errors: [],
 };
-const PROBLEM = {
-  id: "largest-element",
-  title: "Largest Element in an Array",
-  statement: "Print the largest element.",
-  difficulty: "Easy",
-  topics: ["Arrays", "Loops"],
-  variables: { a: "the input array", n: "the number of elements" },
-  inputs: [],
-  example: { a: [3, 5, 2, 9] },
-  example_output: "9",
-};
+const PROBLEM = (problems as unknown as Problem[])[0]!;
+
+const EXAMPLE = EXAMPLES["largest-element"]!;
 
 let replies: Record<string, unknown[]>;
 let sent: { path: string; body: any }[];
@@ -275,13 +268,15 @@ test("progress follows the work", async () => {
   expect(current()).toBe("Analyse");
 });
 
-test("home opens the ready problem and does not link to the others", async () => {
+test("home opens every problem", async () => {
+  replies["/problems"] = [problems];
   window.location.hash = "#/";
   render(<App />);
   const link = await screen.findByRole("link", { name: "Solve Largest Element in an Array" });
   expect(link.getAttribute("href")).toBe("#/solve/largest-element");
-  expect(screen.getByText("Easy")).toBeTruthy();
-  expect(screen.getByText("Bubble sort").closest("a, button")).toBeNull();
+  expect(screen.getAllByRole("link", { name: /^Solve / })).toHaveLength(problems.length);
+  expect(screen.getByText(/\[2, 5, 8, 12, 16, 23\], target 23/)).toBeTruthy();
+  expect(screen.queryByText("Not ready yet")).toBeNull();
   expect(within(screen.getByRole("navigation")).getByText(/You are a guest/)).toBeTruthy();
 });
 
@@ -348,4 +343,38 @@ test("an unsure answer is shown as two possible reasons", async () => {
   await openReport();
   expect(await screen.findByRole("heading", { name: "Two possible reasons" })).toBeTruthy();
   expect(screen.getByText("Perhaps only a slip")).toBeTruthy();
+});
+
+test("a problem with two inputs sends both and explains a wrong one", async () => {
+  replies["/problems"] = [problems];
+  replies["/execute"] = [{ status: "completed", output: "1", code_errors: [], runtime_error: null, steps: [] }];
+  const user = await open("#/solve/binary-search");
+  expect(screen.getByText("1 to 30 elements, sorted from smallest to largest")).toBeTruthy();
+  const array = screen.getByLabelText("Test input");
+  const target = screen.getByLabelText("Test input: target");
+  await user.clear(target);
+  expect(screen.getByText("Target: Enter at least one number.")).toBeTruthy();
+  await user.type(target, "7");
+  await user.clear(array);
+  await user.type(array, "7, 3");
+  expect(screen.getByText(/sorted from smallest to largest, with no repeats/)).toBeTruthy();
+  await user.clear(array);
+  await user.type(array, "3, 7");
+  await user.click(button("Run code"));
+  expect(sent.at(-1)!.body).toMatchObject({ problem_id: "binary-search", input: { a: [3, 7], target: 7 } });
+});
+
+test("each problem shows its own steps, and an optional one only if it was said", async () => {
+  replies["/problems"] = [problems];
+  const saved = EXAMPLES["bubble-sort"]!.savedLogic;
+  replies["/intent"] = [{ intended_algorithm: saved }];
+  const user = await open("#/solve/bubble-sort");
+  await explain(user);
+  expect(await screen.findByText("Outer loop runs while")).toBeTruthy();
+  expect(screen.getByText("swap(a[j], a[j + 1])")).toBeTruthy();
+  expect(screen.queryByText("Stop early")).toBeNull();
+});
+
+test("every problem has an example of its own", () => {
+  expect(Object.keys(EXAMPLES).sort()).toEqual(problems.map((p) => p.id).sort());
 });

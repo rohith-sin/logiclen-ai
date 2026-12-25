@@ -1,0 +1,237 @@
+{
+  "largest-element": {
+    "explanation": "Modati element ni max lo pettukuntanu. Tarvata index 1 nundi n-1 varaku velli, prathi element max kanna pedda ga unte max ni aa element tho update chestanu. Chivariki max print chestanu.",
+    "code": "int max = a[0];\n\nfor (int i = 1; i < n-1; i++)\n{\n    if (a[i] > max)\n        max = a[i];\n}\n\nprintf(\"%d\", max);\n",
+    "savedLogic": {
+      "initialisation": {
+        "evidence": "Modati element ni max lo pettukuntanu",
+        "status": "stated",
+        "expression": "max = a[0]"
+      },
+      "loop_start": {
+        "evidence": "index 1 nundi",
+        "status": "stated",
+        "expression": "i = 1"
+      },
+      "loop_end_condition": {
+        "evidence": "n-1 varaku",
+        "status": "stated",
+        "expression": "i <= n - 1"
+      },
+      "comparison": {
+        "evidence": "prathi element max kanna pedda ga unte",
+        "status": "stated",
+        "expression": "a[i] > max"
+      },
+      "update": {
+        "evidence": "max ni aa element tho update chestanu",
+        "status": "stated",
+        "expression": "max = a[i]"
+      },
+      "output": {
+        "evidence": "Chivariki max print chestanu",
+        "status": "stated",
+        "expression": "print(max)"
+      },
+      "ambiguities": []
+    }
+  },
+  "linear-search": {
+    "explanation": "Index 0 nundi i < n varaku prathi element ni target tho compare chestanu. a[i] target ki equal ayithe aa index print chesi akkade aagipothanu. Loop motham ayipoyaka dorakakapothe -1 print chestanu.",
+    "code": "for (int i = 0; i < n; i++)\n{\n    if (a[i] == target)\n        printf(\"%d \", i);\n    else\n        printf(\"%d \", -1);\n}\n",
+    "savedLogic": {
+      "loop_start": {
+        "evidence": "Index 0 nundi",
+        "status": "stated",
+        "expression": "i = 0"
+      },
+      "loop_end_condition": {
+        "evidence": "i < n varaku",
+        "status": "stated",
+        "expression": "i < n"
+      },
+      "comparison": {
+        "evidence": "prathi element ni target tho compare chestanu",
+        "status": "stated",
+        "expression": "a[i] == target"
+      },
+      "update": {
+        "evidence": "aa index print chesi akkade aagipothanu",
+        "status": "stated",
+        "expression": "print(i)"
+      },
+      "after_match": {
+        "evidence": "akkade aagipothanu",
+        "status": "stated",
+        "expression": "stop"
+      },
+      "not_found": {
+        "evidence": "Loop motham ayipoyaka dorakakapothe -1 print chestanu",
+        "status": "stated",
+        "expression": "print(-1)"
+      },
+      "ambiguities": []
+    }
+  },
+  "second-largest": {
+    "explanation": "max ni a[0] tho start chestanu, second ni smallest possible number tho start chestanu. Index 1 nundi i < n varaku velli, a[i] max kanna pedda ga unte mundu second lo max petti, tarvata max lo a[i] pedathanu. Lekapothe a[i] second kanna pedda ga undi max ki equal kakapothe second = a[i] chestanu. Chivariki second print chestanu. Second value lekapothe -1 print chestanu.",
+    "code": "int max = a[0];\nint second = INT_MIN;\n\nfor (int i = 1; i < n; i++)\n{\n    if (a[i] > max)\n        max = a[i];\n    else if (a[i] > second && a[i] != max)\n        second = a[i];\n}\n\nif (second == INT_MIN)\n    printf(\"%d\", -1);\nelse\n    printf(\"%d\", second);\n",
+    "savedLogic": {
+      "initialisation": {
+        "evidence": "max ni a[0] tho start chestanu",
+        "status": "stated",
+        "expression": "max = a[0]"
+      },
+      "second_start": {
+        "evidence": "second ni smallest possible number tho start chestanu",
+        "status": "stated",
+        "expression": "second = INT_MIN"
+      },
+      "loop_start": {
+        "evidence": "Index 1 nundi",
+        "status": "stated",
+        "expression": "i = 1"
+      },
+      "loop_end_condition": {
+        "evidence": "i < n varaku velli",
+        "status": "stated",
+        "expression": "i < n"
+      },
+      "comparison": {
+        "evidence": "a[i] max kanna pedda ga unte",
+        "status": "stated",
+        "expression": "a[i] > max"
+      },
+      "update": {
+        "evidence": "mundu second lo max petti, tarvata max lo a[i] pedathanu",
+        "status": "stated",
+        "expression": "second = max, max = a[i]"
+      },
+      "second_comparison": {
+        "evidence": "a[i] second kanna pedda ga undi max ki equal kakapothe",
+        "status": "stated",
+        "expression": "a[i] > second && a[i] != max"
+      },
+      "second_update": {
+        "evidence": "second = a[i] chestanu",
+        "status": "stated",
+        "expression": "second = a[i]"
+      },
+      "output": {
+        "evidence": "Chivariki second print chestanu",
+        "status": "stated",
+        "expression": "print(second)"
+      },
+      "not_found": {
+        "evidence": "Second value lekapothe -1 print chestanu",
+        "status": "stated",
+        "expression": "print(-1)"
+      },
+      "ambiguities": []
+    }
+  },
+  "binary-search": {
+    "explanation": "low ni 0 ga, high ni n-1 ga pettukuntanu. low <= high unnantha varaku loop chestanu. mid = (low + high) / 2. a[mid] target ki equal ayithe mid print chesi aagipothanu. a[mid] target kanna chinna ga unte low = mid + 1 chestanu, lekapothe high = mid - 1 chestanu. Dorakakapothe loop tarvata -1 print chestanu.",
+    "code": "int low = 0, high = n - 1;\n\nwhile (low < high)\n{\n    int mid = (low + high) / 2;\n    if (a[mid] == target)\n    {\n        printf(\"%d\", mid);\n        return 0;\n    }\n    if (a[mid] < target)\n        low = mid + 1;\n    else\n        high = mid - 1;\n}\n\nprintf(\"%d\", -1);\n",
+    "savedLogic": {
+      "low_start": {
+        "evidence": "low ni 0 ga",
+        "status": "stated",
+        "expression": "low = 0"
+      },
+      "high_start": {
+        "evidence": "high ni n-1 ga pettukuntanu",
+        "status": "stated",
+        "expression": "high = n - 1"
+      },
+      "loop_end_condition": {
+        "evidence": "low <= high unnantha varaku loop chestanu",
+        "status": "stated",
+        "expression": "low <= high"
+      },
+      "middle": {
+        "evidence": "mid = (low + high) / 2",
+        "status": "stated",
+        "expression": "mid = (low + high) / 2"
+      },
+      "comparison": {
+        "evidence": "a[mid] target ki equal ayithe",
+        "status": "stated",
+        "expression": "a[mid] == target"
+      },
+      "update": {
+        "evidence": "mid print chesi aagipothanu",
+        "status": "stated",
+        "expression": "print(mid)"
+      },
+      "direction": {
+        "evidence": "a[mid] target kanna chinna ga unte",
+        "status": "stated",
+        "expression": "a[mid] < target"
+      },
+      "direction_true": {
+        "evidence": "low = mid + 1 chestanu",
+        "status": "stated",
+        "expression": "low = mid + 1"
+      },
+      "direction_false": {
+        "evidence": "lekapothe high = mid - 1 chestanu",
+        "status": "stated",
+        "expression": "high = mid - 1"
+      },
+      "not_found": {
+        "evidence": "loop tarvata -1 print chestanu",
+        "status": "stated",
+        "expression": "print(-1)"
+      },
+      "ambiguities": []
+    }
+  },
+  "bubble-sort": {
+    "explanation": "Outer loop i = 0 nundi i < n-1 varaku. Inner loop j = 0 nundi j < n-i-1 varaku. a[j] a[j+1] kanna pedda ga unte rendu swap chestanu. Chivariki array motham print chestanu.",
+    "code": "for (int i = 0; i < n-1; i++)\n{\n    for (int j = 0; j < n-i-1; j++)\n    {\n        if (a[j] > a[j+1])\n        {\n            a[j] = a[j+1];\n            a[j+1] = a[j];\n        }\n    }\n}\n\nfor (int i = 0; i < n; i++)\n    printf(\"%d \", a[i]);\n",
+    "savedLogic": {
+      "outer_start": {
+        "evidence": "Outer loop i = 0 nundi",
+        "status": "stated",
+        "expression": "i = 0"
+      },
+      "outer_condition": {
+        "evidence": "i < n-1 varaku",
+        "status": "stated",
+        "expression": "i < n - 1"
+      },
+      "inner_start": {
+        "evidence": "Inner loop j = 0 nundi",
+        "status": "stated",
+        "expression": "j = 0"
+      },
+      "inner_condition": {
+        "evidence": "j < n-i-1 varaku",
+        "status": "stated",
+        "expression": "j < n - i - 1"
+      },
+      "comparison": {
+        "evidence": "a[j] a[j+1] kanna pedda ga unte",
+        "status": "stated",
+        "expression": "a[j] > a[j + 1]"
+      },
+      "update": {
+        "evidence": "rendu swap chestanu",
+        "status": "stated",
+        "expression": "swap(a[j], a[j + 1])"
+      },
+      "early_stop": {
+        "evidence": null,
+        "status": "missing",
+        "expression": null
+      },
+      "output": {
+        "evidence": "Chivariki array motham print chestanu",
+        "status": "stated",
+        "expression": "print(a)"
+      },
+      "ambiguities": []
+    }
+  }
+}

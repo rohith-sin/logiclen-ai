@@ -5,10 +5,10 @@ import pytest
 from fastapi.testclient import TestClient
 from test_execution import SKIPS_LAST, largest
 
-from app.comparison import compare
+from app.comparison import compare, replay
 from app.comparison import engine as comparison_engine
 from app.comparison.inputs import test_inputs as all_inputs
-from app.comparison.logic import write_c
+from app.comparison.logic import write_c, write_program
 from app.comparison.reference import REFERENCES
 from app.execution import execute, prepare, run, run_quickly
 from app.intent import build_messages
@@ -336,14 +336,25 @@ def test_unconfirmed_logic_is_rejected():
 
 
 def test_steps_cover_every_part_of_the_logic():
-    assert set(RIGHT) == set(STEP_NAMES) == set(comparison_engine.LINES)
+    _, lines = write_program(RIGHT)
+    assert set(RIGHT) == set(STEP_NAMES) == set(lines) == set(PROBLEM.step_names)
 
 
-def test_the_saved_example_still_gives_the_example_report():
-    """The website uses this earlier Sarvam answer when Sarvam cannot answer."""
-    folder = Path(__file__).resolve().parents[2] / "frontend" / "src"
-    saved = json.loads((folder / "fixtures" / "example-logic.json").read_text(encoding="utf-8"))
-    code = (folder / "content.ts").read_text(encoding="utf-8").split("code: `")[1].split("`")[0]
-    report = compare(PROBLEM, IntendedAlgorithm.model_validate(saved), code)
+@pytest.mark.parametrize("name", PROBLEMS)
+def test_the_saved_example_still_gives_the_example_report(name):
+    """The website uses these earlier Sarvam answers when Sarvam cannot answer."""
+    path = Path(__file__).resolve().parents[2] / "frontend/src/fixtures/examples.json"
+    example = json.loads(path.read_text(encoding="utf-8"))[name]
+    saved = IntendedAlgorithm.model_validate(example["savedLogic"])
+    assert not saved.ambiguities
+    report = compare(PROBLEMS[name], saved, example["code"])
     assert report.verdict == "implementation"
     assert report.intended_tally.passed == report.intended_tally.tested
+    # The mistake can be seen on the problem's own example, which plays first.
+    assert replay(PROBLEMS[name], saved, example["code"], PROBLEMS[name].example).splits
+    # Every quote really is in the explanation.
+    said = " ".join(example["explanation"].casefold().split())
+    for step in saved.model_dump(exclude={"ambiguities"}).values():
+        if step["evidence"]:
+            assert " ".join(step["evidence"].casefold().split()).strip(" .,") in said
+

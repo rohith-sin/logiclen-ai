@@ -12,12 +12,12 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { VERSIONS } from "../content";
-import { parseInput } from "../parseInput";
-import { HOLD, headline, ORDER, panelAt, SPEEDS, splitPlace, usePlayback } from "../playback";
-import type { Finding, Replay, Version } from "../types";
+import { fieldsOf, parseFields, showInput, type Fields } from "../parseInput";
+import { HOLD, headline, ORDER, panelAt, shown as named, SPEEDS, splitPlace, usePlayback } from "../playback";
+import type { Finding, Input, Problem, Replay, Shape, Version } from "../types";
+import { InputFields } from "./InputFields";
 import { RunPanel, TONE } from "./RunPanel";
 
-const list = (values: number[]) => `[${values.join(", ")}]`;
 const SHORT: Record<Version, string> = { expected: "Expected", intended: "Thinking", code: "Code" };
 const SHORTCUTS = [
   ["Space", "play or pause"],
@@ -28,9 +28,10 @@ const SHORTCUTS = [
 ];
 
 interface Props {
-  testInput: number[];
+  problem: Problem;
+  testInput: Input;
   findings: Finding[];
-  load: (input: number[]) => Promise<Replay>;
+  load: (input: Input) => Promise<Replay>;
   /** Raise this number to scroll here and play from the start. */
   watch: number;
 }
@@ -38,10 +39,10 @@ interface Props {
 interface Choice {
   id: string;
   label: string;
-  input: number[];
+  input: Input;
 }
 
-export function Visualiser({ testInput, findings, load, watch }: Props) {
+export function Visualiser({ problem, testInput, findings, load, watch }: Props) {
   const choices: Choice[] = [
     { id: "test", label: "Your test input", input: testInput },
     ...findings.map((finding) => ({
@@ -52,13 +53,13 @@ export function Visualiser({ testInput, findings, load, watch }: Props) {
           : finding.kind === "conceptual"
             ? "Found for your thinking"
             : "Found for your code",
-      input: finding.input.a,
+      input: finding.input,
     })),
   ];
   const [choice, setChoice] = useState<Choice>(choices[0]!);
   const [replay, setReplay] = useState<Replay | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [custom, setCustom] = useState("");
+  const [custom, setCustom] = useState<Fields>({});
   const [note, setNote] = useState("");
   const [shown, setShown] = useState<Version>("code");
   const [full, setFull] = useState(false);
@@ -72,7 +73,7 @@ export function Visualiser({ testInput, findings, load, watch }: Props) {
   const open = useCallback(
     async (next: Choice): Promise<Replay | null> => {
       const mine = ++request.current;
-      const key = next.input.join();
+      const key = showInput(next.input);
       setChoice(next);
       setNote("");
       setError(null);
@@ -172,9 +173,11 @@ export function Visualiser({ testInput, findings, load, watch }: Props) {
     }
   };
 
-  const customInput = parseInput(custom);
+  const customInput = parseFields(problem, custom);
+  const typed = Object.values(custom).some((text) => text.trim());
+  const { shape } = problem;
   const pace = Math.min(0.4, (HOLD / 1000 / speed) * 0.45);
-  const states = replay && ORDER.map((version) => [version, panelAt(replay, version, index)] as const);
+  const states = replay && ORDER.map((version) => [version, panelAt(replay, version, index, shape)] as const);
   const expectedOutput = replay?.runs.expected.result.output ?? "";
 
   return (
@@ -210,22 +213,24 @@ export function Visualiser({ testInput, findings, load, watch }: Props) {
                 onClick={() => void open(item)}
                 className={`btn px-3 py-1.5 text-[14px] ${choice.id === item.id ? "border-ink" : "text-soft"}`}
               >
-                {item.label} <code className="max-w-32 truncate font-mono">{list(item.input)}</code>
+                {item.label} <code className="max-w-44 truncate font-mono">{showInput(item.input)}</code>
               </button>
             ))}
-            <input
-              aria-label="Custom input"
-              placeholder="Try 4, 7, 1"
-              value={custom}
-              onChange={(event) => setCustom(event.target.value)}
-              className={`field w-44 py-1.5 font-mono text-[14px] ${choice.id === "custom" ? "border-ink" : ""}`}
+            <InputFields
+              problem={problem}
+              label="Custom input"
+              small
+              chosen={choice.id === "custom"}
+              fields={custom}
+              placeholder={fieldsOf(problem, (problem.more_examples[0] ?? { input: problem.example }).input)}
+              onChange={setCustom}
             />
             <button className="btn px-3 py-1.5 text-[14px]" disabled={typeof customInput === "string"}>
               Run it
             </button>
           </form>
         </div>
-        {custom.trim() && typeof customInput === "string" && (
+        {typed && typeof customInput === "string" && (
           <p className="mt-2 text-right text-[14px] text-warning">{customInput}</p>
         )}
 
@@ -239,7 +244,7 @@ export function Visualiser({ testInput, findings, load, watch }: Props) {
         ) : !replay || !states ? (
           <p role="status" className="mt-4 flex min-h-96 items-center justify-center gap-2 text-soft">
             <LoaderCircle size={18} className="animate-spin" aria-hidden /> Running all three on{" "}
-            {list(choice.input)}…
+            {showInput(choice.input)}…
           </p>
         ) : (
           <>
@@ -263,11 +268,11 @@ export function Visualiser({ testInput, findings, load, watch }: Props) {
                 </>
               ) : (
                 <>
-                  <p className="text-[17px] font-semibold">{headline(replay, index)}</p>
+                  <p className="text-[17px] font-semibold">{headline(replay, index, shape)}</p>
                   <p className="text-soft">
                     {index === last && !replay.splits.length
                       ? `All three give the same result on this input.${findings.length ? " Your mistake does not show here, so try the failing input." : ""}`
-                      : note || `Now replaying ${list(replay.input.a)}: ${choice.label.toLowerCase()}.`}
+                      : note || `Now replaying ${showInput(replay.input)}: ${choice.label.toLowerCase()}.`}
                   </p>
                 </>
               )}
@@ -286,7 +291,7 @@ export function Visualiser({ testInput, findings, load, watch }: Props) {
                   </span>
                   <span className="block truncate text-[13px]">
                     {state.output.trim() ? "prints " : "has "}
-                    <span className="font-mono text-[15px]">{state.output.trim() || (state.answer ?? "–")}</span>
+                    <span className="font-mono text-[15px]">{state.output.trim() || (named(state.answer) ?? "–")}</span>
                   </span>
                 </button>
               ))}
@@ -297,6 +302,7 @@ export function Visualiser({ testInput, findings, load, watch }: Props) {
                 <RunPanel
                   key={version}
                   version={version}
+                  shape={shape}
                   run={replay.runs[version]}
                   state={state}
                   split={reached.find((s) => s.divergence.other === version) ?? null}
@@ -309,7 +315,7 @@ export function Visualiser({ testInput, findings, load, watch }: Props) {
             </div>
 
             <div className={`sticky bottom-0 z-10 -mx-4 mt-3 rounded-b-lg border-t border-line bg-panel px-4 pt-2 pb-3 sm:-mx-5 sm:px-5 ${full ? "" : "-mb-4 sm:-mb-5"}`}>
-              <Timeline replay={replay} index={index} last={last} onSeek={goTo} />
+              <Timeline replay={replay} shape={shape} index={index} last={last} onSeek={goTo} />
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 <button className="btn px-2.5" aria-label="Restart" title="Restart" onClick={() => goTo(0)}>
                   <RotateCcw size={17} aria-hidden />
@@ -386,11 +392,13 @@ export function Visualiser({ testInput, findings, load, watch }: Props) {
 
 function Timeline({
   replay,
+  shape,
   index,
   last,
   onSeek,
 }: {
   replay: Replay;
+  shape: Shape;
   index: number;
   last: number;
   onSeek: (frame: number) => void;
@@ -404,7 +412,7 @@ function Timeline({
           max={last}
           value={index}
           aria-label="Timeline"
-          aria-valuetext={`Moment ${index} of ${last}: ${headline(replay, index)}`}
+          aria-valuetext={`Moment ${index} of ${last}: ${headline(replay, index, shape)}`}
           onChange={(event) => onSeek(Number(event.target.value))}
           className="timeline"
           style={{ "--done": `${(index / Math.max(last, 1)) * 100}%` } as React.CSSProperties}

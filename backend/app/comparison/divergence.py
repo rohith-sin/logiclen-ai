@@ -10,9 +10,12 @@ from dataclasses import dataclass
 
 from ..execution import ExecutionResult
 from ..execution.trace import Step
+from ..problems import INT_MIN, Shape
 from .report import Divergence, Moment, Version
 
 _ELEMENT = re.compile(r"(\w+)\[(\w+)\]")
+_NAME = re.compile(r"[A-Za-z_]\w*")
+_ENDS = re.compile(r"([A-Za-z_]\w*)\s*(<=|<|>=|>|!=)\s*([A-Za-z_]\w*)")
 
 _NAMES = {"expected": "the expected logic", "intended": "your logic", "code": "your code"}
 
@@ -23,6 +26,73 @@ class Trace:
     result: ExecutionResult
     answer: str | None  # the expression that is printed, such as "max"
     array: str  # the input array
+    shape: Shape = "scan"
+
+    def __post_init__(self):
+        # Where the answer is a position, a printed loop index is not an answer so far.
+        if self.shape == "sort" or (
+            self.shape in ("find", "halving") and self.answer in self.subscripts()
+        ):
+            self.answer = None
+
+    def subscripts(self) -> list[str]:
+        """The variables used to reach into the array, such as "i" in a[i + 1]."""
+        given = self.result.steps[0].variables.keys() | self.result.steps[0].arrays.keys()
+        found: dict[str, None] = {}
+        for step in self.result.steps:
+            if step.operation != "output":
+                for inside in re.findall(rf"\b{self.array}\[([^\]]+)\]", step.expression or ""):
+                    found |= dict.fromkeys(n for n in _NAME.findall(inside) if n not in given)
+        return list(found)
+
+    def range_ends(self) -> tuple[str, str] | None:
+        """The names of the lowest and highest index being searched, in that order."""
+        for step in self.result.steps:
+            if step.condition and step.loops:
+                names = _ENDS.search(step.condition.expression)
+                if not names or names[1] in step.arrays or names[3] in step.arrays:
+                    return None
+                low, high = (names[1], names[3]) if "<" in names[2] or names[2] == "!=" else (names[3], names[1])
+                return None if "n" in (low, high) else (low, high)
+        return None
+
+    def looked_at(self) -> list[tuple[int, Step]]:
+        """The element each round of a search read first."""
+        seen, found = set(), []
+        for step in self.result.steps:
+            for access in step.active_indices:
+                if access.array == self.array and access.access == "read" and step.loops:
+                    key = step.loops[-1].line, step.loops[-1].iteration
+                    if key not in seen:
+                        seen.add(key)
+                        found.append((access.index, step))
+        return found
+
+    def printing_loops(self) -> set[int]:
+        """The lines of loops that only print, such as the one after a sort."""
+        prints, works = set(), set()
+        for step in self.result.steps:
+            if step.loops:
+                line = step.loops[0].line
+                if step.operation == "output":
+                    prints.add(line)
+                elif any(x.array == self.array for x in step.active_indices):
+                    works.add(line)
+        return prints - works
+
+    def rounds(self) -> list[Step]:
+        """The last step of each round of the sorting loop."""
+        printing, last = self.printing_loops(), {}
+        for step in self.result.steps:
+            if step.loops and step.loops[0].line not in printing:
+                last[step.loops[0].line, step.loops[0].iteration] = step
+        # The check that ends a loop starts a round of its own, in which nothing is read.
+        read = {
+            (s.loops[0].line, s.loops[0].iteration)
+            for s in self.result.steps
+            if s.loops and any(x.array == self.array for x in s.active_indices)
+        }
+        return [step for key, step in last.items() if key in read]
 
     def answer_at(self, step: Step) -> int | None:
         if self.answer is None:
@@ -77,7 +147,9 @@ def find_divergence(baseline: Trace, other: Trace, size: int) -> Divergence:
             other=other.version,
             baseline_at=baseline.moment(left),
             other_at=other.moment(right),
-            message=message[0].upper() + message[1:],
+            message=(message[0].upper() + message[1:]).replace(
+                str(INT_MIN) if baseline.shape == "two_best" else "\0", "INT_MIN"
+            ),
         )
 
     us, them = _NAMES[baseline.version], _NAMES[other.version]
@@ -86,7 +158,14 @@ def find_divergence(baseline: Trace, other: Trace, size: int) -> Divergence:
     if error := other.result.runtime_error:
         kind = "never_ends" if other.result.status == "limit_exceeded" else "runtime_error"
         return at(kind, None, last_left, last_right, f"{them} stops with an error: {error.message}")
-    left, right = baseline.handled(), other.handled()
+    if baseline.shape == "halving":
+        if split := _different_range(baseline, other):
+            return at("different_range", *split)
+    if baseline.shape == "sort":
+        if split := _different_array(baseline, other):
+            return at("different_array", *split)
+    by_element = baseline.shape not in ("halving", "sort")
+    left, right = (baseline.handled(), other.handled()) if by_element else ({}, {})
     # Matching by element only makes sense if both go through the array in order.
     if all(list(side) == sorted(side) for side in (left, right)):
         for k in range(size):
@@ -119,6 +198,49 @@ def find_divergence(baseline: Trace, other: Trace, size: int) -> Divergence:
         last_right,
         f"{us} prints {_shown(baseline.result)}, but {them} prints {_shown(other.result)}.",
     )
+
+
+def _different_range(baseline: Trace, other: Trace):
+    """The first round in which two searches look at different elements."""
+    us, them = _NAMES[baseline.version], _NAMES[other.version]
+    left, right = baseline.looked_at(), other.looked_at()
+    for number in range(max(len(left), len(right))):
+        mine = left[number] if number < len(left) else None
+        theirs = right[number] if number < len(right) else None
+        if mine and theirs and mine[0] == theirs[0]:
+            continue
+        ends = baseline.result.steps[-1], other.result.steps[-1]
+        start = f"after index {left[number - 1][0]}, " if number else ""
+        if not mine:
+            message = f"{start}{us} stops searching, but {them} looks at index {theirs[0]}."
+        elif not theirs:
+            message = f"{start}{us} looks at index {mine[0]}, but {them} stops searching."
+        else:
+            first = "next" if number else "first"
+            message = f"{start}{us} looks at index {mine[0]} {first}, but {them} looks at index {theirs[0]}."
+        return None, mine[1] if mine else ends[0], theirs[1] if theirs else ends[1], message
+    return None
+
+
+def _different_array(baseline: Trace, other: Trace):
+    """The first round after which two sorts have different arrays."""
+    us, them = _NAMES[baseline.version], _NAMES[other.version]
+    left, right, name = baseline.rounds(), other.rounds(), baseline.array
+    for number, (mine, theirs) in enumerate(zip(left, right), 1):
+        if mine.arrays[name] != theirs.arrays[name]:
+            return (
+                None, mine, theirs,
+                f"after round {number}, the array is {mine.arrays[name]} in {us} but "
+                f"{theirs.arrays[name]} in {them}.",
+            )  # fmt: skip
+    if len(right) < len(left):
+        count = f"{len(right)} round{'' if len(right) == 1 else 's'}"
+        last = right[-1] if right else other.result.steps[-1]
+        return (
+            None, left[len(right)], last,
+            f"{them} stops after {count}, but {us} makes {len(left)}.",
+        )  # fmt: skip
+    return None
 
 
 def _shown(result: ExecutionResult) -> str:

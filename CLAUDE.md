@@ -81,7 +81,7 @@ In `frontend/src`: `App.tsx` (hash routes), `Home.tsx` (sidebar shell), `Workspa
 
 - Any edit to the explanation or code clears the logic, confirmation or report that depended on it.
 - Answers to our questions are added to the explanation as the student's words only. Never add the question text.
-- "Try example" makes real requests. Only if Sarvam cannot answer does it use `fixtures/example-logic.json`, an earlier real answer, and then the screen must say so. The comparison is always live. A student's own explanation never gets a saved answer.
+- "Try example" makes real requests. Only if Sarvam cannot answer does it use `fixtures/examples.json`, earlier real answers, and then the screen must say so. The comparison is always live. A student's own explanation never gets a saved answer.
 - `playback.ts` turns a replay into what each panel shows. The frame number is the only playback state, so every moment looks the same however it was reached. Never invent steps in the interface.
 - `fixtures/replays.json` holds real replays for the interface tests. If `test_replay.py` says it is out of date, delete it and run that test again.
 - Colour tokens are in `index.css`. Do not use other colours.

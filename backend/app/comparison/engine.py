@@ -5,16 +5,17 @@ same inputs, so a different but correct solution counts as correct.
 """
 
 from collections.abc import Callable
-from itertools import combinations
+from itertools import combinations, islice
 
 from ..execution import CodeError, ExecutionResult, Inputs, Program, prepare, run, run_quickly
-from ..intent import QUESTIONS, is_valid_expression
+from ..intent import is_valid_step
 from ..problems import Problem
-from ..schemas import STEP_NAMES, Ambiguity, IntendedAlgorithm, StepStatus
+from ..schemas import Ambiguity, IntendedAlgorithm, StepStatus
 from .divergence import Trace, find_divergence
-from .explain import Outcome, explain
+from .causes import explain
+from .explain import Outcome
 from .inputs import test_inputs
-from .logic import LINES, LogicError, assumptions, write_c
+from .logic import LogicError, assumptions, write_program
 from .reference import REFERENCES
 from .report import (
     ComparisonReport,
@@ -45,6 +46,9 @@ SUMMARIES: dict[Verdict, str] = {
 }
 
 MAX_EXPRESSION = 200
+
+# How many inputs a replay runs to recognise a pattern such as "gives the last match".
+PATTERN_INPUTS = 80
 
 _REPHRASE = "Can you say this step again, as one simple action?"
 
@@ -119,21 +123,28 @@ def _versions(
         )
 
     names = problem.bind(problem.example)
-    steps = {name: getattr(intended, name).expression or "" for name in STEP_NAMES}
+    given = {name: getattr(intended, name) for name in problem.step_names}
+    steps = {name: (step.expression if step else None) or "" for name, step in given.items()}
+    for spec in problem.steps:
+        if spec.optional and not steps[spec.name].strip():
+            del steps[spec.name]
     # Nothing about the answer is revealed until the student's own logic is complete.
     if questions := _open_questions(problem, intended, steps):
         raise not_ready("unclear_explanation", questions=questions)
+    lines: dict[str, int] = {}
     try:
-        thinking = _Version("intended", write_c(steps), names)
+        source, lines = write_program(steps, problem.shape)
+        thinking = _Version("intended", source, names)
     except LogicError as error:
         raise not_ready("unclear_explanation", questions=[_rephrase(error.step)]) from error
     except CodeError as error:
-        raise not_ready("unclear_explanation", questions=[_rephrase(_step_on(error))]) from error
+        raise not_ready("unclear_explanation", questions=[_rephrase(_step_on(error, lines))]) from error
     try:
         written = _Version("code", code, names)
     except CodeError as error:
         raise not_ready("code_cannot_run", code_errors=error.problems) from error
-    return steps, (_Version("expected", write_c(REFERENCES[problem.id]), names), thinking, written)
+    expected, _ = write_program(REFERENCES[problem.id], problem.shape)
+    return steps, (_Version("expected", expected, names), thinking, written)
 
 
 def compare(
@@ -153,8 +164,7 @@ def compare(
     # The simplest input on which each pair disagrees. For a mistake in the code, the best
     # input is one that the student's own logic gets right.
     wrong_logic = wrong_code = code_differs = code_wrong_too = only_code_wrong = None
-    array = problem.inputs[0].name
-    tried: list[tuple[list[int], Behaviour, Behaviour, Behaviour | None]] = []
+    tried: list[tuple[Inputs, Behaviour, Behaviour, Behaviour | None]] = []
     for values in [*([test_input] if test_input else []), *test_inputs(problem)]:
         inputs = problem.bind(values)
         right, meant = expected.try_on(inputs), thinking.try_on(inputs)
@@ -169,7 +179,7 @@ def compare(
                 code_wrong_too = code_wrong_too or values
                 if meant == right:
                     only_code_wrong = only_code_wrong or values
-        tried.append((values[array], right, meant, did))
+        tried.append((values, right, meant, did))
         if thinking.work + written.work > WORK_LIMIT:
             break
 
@@ -211,7 +221,7 @@ def compare(
             intended=thinking.traced(inputs),
             code=written.traced(inputs),
         ),
-        assumptions=assumptions(steps),
+        assumptions=assumptions(steps, problem.shape),
         inputs_tested=len(tried),
         intended_tally=logic_tally,
         code_tally=code_tally,
@@ -227,9 +237,8 @@ def replay(
     is never a mistake.
     """
     _, versions = _versions(problem, intended, code)
-    array = problem.inputs[0].name
     traces = {v.name: _trace(problem, v, values) for v in versions}
-    frames = line_up(traces, len(values[array]))
+    frames = line_up(traces, len(values[problem.array]))
     right, meant, did = (behaviour(traces[v.name].result) for v in versions)
     pairs = []
     if meant != right:
@@ -239,7 +248,10 @@ def replay(
         pairs.append(("implementation", 0 if meant[0] else 1, 2))
     splits = []
     for kind, first, second in pairs:
-        split, why = _difference(problem, versions[first], versions[second], traces, values, [])
+        outcomes = _outcomes(problem, versions, first, second)
+        split, why = _difference(
+            problem, versions[first], versions[second], traces, values, outcomes
+        )
         splits.append(
             Split(
                 kind=kind,
@@ -259,6 +271,8 @@ def replay(
                 result=traces[v.name].result,
                 answer=traces[v.name].answer,
                 index=loop_index(traces[v.name]),
+                pointers=_pointers(traces[v.name]),
+                range=list(_range(traces[v.name])),
             )
             for v in versions
         },
@@ -267,9 +281,37 @@ def replay(
     )
 
 
+def _range(trace: Trace) -> tuple[str, ...]:
+    return (trace.range_ends() or ()) if trace.shape == "halving" else ()
+
+
+def _pointers(trace: Trace) -> list[str]:
+    names = trace.subscripts()
+    if trace.shape in ("halving", "sort"):
+        return list(dict.fromkeys([*_range(trace), *names]))
+    index = loop_index(trace)
+    return [index] if index else []
+
+
+def _outcomes(
+    problem: Problem, versions: tuple[_Version, ...], first: int, second: int
+) -> list[Outcome]:
+    """Results on some more inputs, so that a replay names the same cause as the report."""
+    if problem.shape == "scan":
+        return []
+    outcomes = []
+    for values in islice(test_inputs(problem), PATTERN_INPUTS):
+        inputs = problem.bind(values)
+        done = {n: versions[n].try_on(inputs) for n in {0, first, second}}
+        outcomes.append(Outcome(values, done[0], done[first], done[second]))
+        if versions[second].work > COUNTING_LIMIT:
+            break
+    return outcomes
+
+
 def _trace(problem: Problem, version: _Version, values: Inputs) -> Trace:
     result = run(version.program, problem.bind(values))
-    return Trace(version.name, result, version.program.answer, problem.inputs[0].name)
+    return Trace(version.name, result, version.program.answer, problem.array, problem.shape)
 
 
 def _difference(
@@ -281,24 +323,23 @@ def _difference(
     outcomes: list[Outcome],
 ) -> tuple[Divergence, Explanation]:
     """Where two versions part on one input, and why."""
-    array = problem.inputs[0].name
     left, right = traces[baseline.name], traces[other.name]
-    split = find_divergence(left, right, len(values[array]))
+    split = find_divergence(left, right, len(values[problem.array]))
 
-    def probe(a: list[int]) -> tuple[Trace, Trace]:
-        return _trace(problem, baseline, {array: a}), _trace(problem, other, {array: a})
+    def probe(inputs: Inputs) -> tuple[Trace, Trace]:
+        return _trace(problem, baseline, inputs), _trace(problem, other, inputs)
 
-    return split, explain(left, right, split, values[array], outcomes, probe)
+    return split, explain(left, right, split, values, outcomes, probe)
 
 
 def _rephrase(step: str) -> Ambiguity:
     return Ambiguity(step=step, reason="cannot_run", question=_REPHRASE)
 
 
-def _step_on(error: CodeError) -> str:
+def _step_on(error: CodeError, lines: dict[str, int]) -> str:
     """The step whose line of the generated program has the first error."""
     line = error.problems[0].line
-    return next((name for name, place in LINES.items() if place == line), "initialisation")
+    return next((name for name, place in lines.items() if place == line), next(iter(lines)))
 
 
 def _open_questions(
@@ -306,14 +347,15 @@ def _open_questions(
 ) -> list[Ambiguity]:
     questions = {item.step: item for item in intended.ambiguities}
     for name, text in steps.items():
-        if getattr(intended, name).status is StepStatus.missing or not text.strip():
-            question = Ambiguity(step=name, reason="not_specified", question=QUESTIONS[name])
-        elif len(text) > MAX_EXPRESSION or not is_valid_expression(text, problem.variables):
+        step = getattr(intended, name)
+        if step is None or step.status is StepStatus.missing or not text.strip():
+            question = Ambiguity(step=name, reason="not_specified", question=problem.question(name))
+        elif len(text) > MAX_EXPRESSION or not is_valid_step(problem, name, text):
             question = _rephrase(name)
         else:
             continue
         questions.setdefault(name, question)
-    return [questions[name] for name in STEP_NAMES if name in questions]
+    return [questions[name] for name in problem.step_names if name in questions]
 
 
 def _finding(
@@ -349,11 +391,12 @@ def _steps_to_review(
 ) -> list[str]:
     """The fewest steps that make the logic work when taken from the reference."""
     names = problem.bind(problem.example)
-    different = [n for n in STEP_NAMES if steps[n].replace(" ", "") != reference[n].replace(" ", "")]
+    different = [n for n in reference if steps[n].replace(" ", "") != reference[n].replace(" ", "")]
 
     def works(chosen: tuple[str, ...]) -> bool:
         try:
-            fixed = _Version("intended", write_c(steps | {n: reference[n] for n in chosen}), names)
+            source, _ = write_program(steps | {n: reference[n] for n in chosen}, problem.shape)
+            fixed = _Version("intended", source, names)
         except (CodeError, LogicError):
             return False
         agrees: Callable[[Inputs], bool] = lambda values: (

@@ -2,13 +2,14 @@ import { ArrowLeft, LoaderCircle, PanelLeftClose, PanelLeftOpen, ScanSearch } fr
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "./api";
 import type { Focus } from "./components/CodeEditor";
-import { CodePanel } from "./components/CodePanel";
+import { CodePanel, namesOf } from "./components/CodePanel";
 import { Logo } from "./components/Logo";
 import { Progress } from "./components/Progress";
 import { ReportView } from "./components/ReportView";
 import { ThinkingPanel, type ThinkingTask } from "./components/ThinkingPanel";
-import { EXAMPLE } from "./content";
-import type { CodeProblem, Execution, FeedbackLanguage, Finding, Logic, MistakeIdeas, Problem, Report } from "./types";
+import { EXAMPLES } from "./content";
+import { showInput } from "./parseInput";
+import type { CodeProblem, Execution, FeedbackLanguage, Finding, Input, Logic, MistakeIdeas, Problem, Report } from "./types";
 
 const messageOf = (error: unknown) =>
   error instanceof api.ApiError ? error.message : "Something went wrong. Try again.";
@@ -34,7 +35,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
   const [result, setResult] = useState<Execution | null>(null);
   const [running, setRunning] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
-  const [testInput, setTestInput] = useState<number[]>(problem.example.a);
+  const [testInput, setTestInput] = useState<Input>(problem.example);
   const [focus, setFocus] = useState<Focus | null>(null);
 
   const [report, setReport] = useState<Report | null>(null);
@@ -122,7 +123,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
     }
   };
 
-  const run = async (input: number[]) => {
+  const run = async (input: Input) => {
     setRunning(true);
     setCodeError(null);
     setResult(null);
@@ -138,7 +139,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
   };
 
   const replay = useCallback(
-    (input: number[]) => api.replay(problem.id, logic!, code, input),
+    (input: Input) => api.replay(problem.id, logic!, code, input),
     [problem.id, logic, code],
   );
 
@@ -184,17 +185,20 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
     }
   };
 
+  const example = EXAMPLES[problem.id];
+
   /** The whole real flow for an example student, with pauses so it can be followed. */
   const playExample = async () => {
+    if (!example) return;
     setPlaying(true);
     setShowReport(false);
     setHeard(null);
-    changeCode(EXAMPLE.code);
-    let found = await read(EXAMPLE.explanation);
+    changeCode(example.code);
+    let found = await read(example.explanation);
     if (!found && open.current) {
       // Judges can still see the whole comparison when the Sarvam allowance is used up. It runs
       // now; only the reading of the explanation is from earlier, and the screen says so.
-      found = EXAMPLE.savedLogic;
+      found = example.savedLogic;
       setThinkingError(null);
       setLogic(found);
       setSaved(true);
@@ -203,7 +207,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
       await wait(1600);
       setConfirmed(true);
       await wait(700);
-      if (open.current) await analyse(found, EXAMPLE.code, EXAMPLE.explanation, true);
+      if (open.current) await analyse(found, example.code, example.explanation, true);
     }
     setPlaying(false);
   };
@@ -265,13 +269,16 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
             Problem
           </button>
         )}
-        <button className="btn" disabled={locked || task !== null} onClick={() => void playExample()}>
-          Try example
-        </button>
+        {example && (
+          <button className="btn" disabled={locked || task !== null} onClick={() => void playExample()}>
+            Try example
+          </button>
+        )}
       </header>
 
       {showReport && report && logic ? (
         <ReportView
+          problem={problem}
           report={report}
           logic={logic}
           code={code}
@@ -304,6 +311,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
           >
             <ProblemPanel problem={problem} hidden={!showProblem} />
             <ThinkingPanel
+              steps={problem.steps}
               explanation={explanation}
               heard={heard}
               logic={logic}
@@ -322,6 +330,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
               onEdit={clearLogic}
             />
             <CodePanel
+              problem={problem}
               code={code}
               problems={problems}
               focus={focus}
@@ -377,16 +386,33 @@ function ProblemPanel({ problem, hidden }: { problem: Problem; hidden: boolean }
       <div className="space-y-5 p-4 lg:px-2 lg:pt-1">
         <p className="text-[16px] leading-relaxed">{problem.statement}</p>
         <div>
-          <h3 className="text-soft">Example</h3>
-          <p className="font-mono text-[14px]">a = [{problem.example.a.join(", ")}]</p>
-          <p>
-            prints <span className="font-mono text-[14px]">{problem.example_output}</span>
-          </p>
+          <h3 className="mb-1 text-soft">Examples</h3>
+          <ul className="space-y-2.5">
+            {[{ input: problem.example, output: problem.example_output, note: "" }, ...problem.more_examples].map(
+              ({ input, output, note }) => (
+                <li key={showInput(input)}>
+                  <p className="font-mono text-[14px]">{showInput(input)}</p>
+                  <p>
+                    prints <span className="font-mono text-[14px]">{output}</span>
+                  </p>
+                  {note && <p className="text-[13px] text-soft">{note}</p>}
+                </li>
+              ),
+            )}
+          </ul>
+        </div>
+        <div>
+          <h3 className="mb-1 text-soft">Rules</h3>
+          <ul className="list-disc space-y-1 pl-4 marker:text-soft">
+            {problem.constraints.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
         </div>
         <div>
           <h3 className="text-soft">Ready for your code</h3>
           <ul className="space-y-1">
-            {["a", "n"].map((name) => (
+            {namesOf(problem).map((name) => (
               <li key={name}>
                 <code className="font-mono text-[14px]">{name}</code>, {problem.variables[name]}
               </li>

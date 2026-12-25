@@ -1,10 +1,11 @@
 import { expect, test } from "vitest";
 import fixtures from "./fixtures/replays.json";
 import { headline, ORDER, panelAt } from "./playback";
-import type { Replay } from "./types";
+import type { Replay, Shape } from "./types";
 
 // Real answers of the backend. A backend test checks that they are up to date.
 const replays = fixtures as unknown as Record<keyof typeof fixtures, Replay>;
+const SHAPES: Record<string, Shape> = { "linear-search": "find", "binary-search": "halving", "bubble-sort": "sort" };
 const final = (replay: Replay) => replay.frames.length - 1;
 
 test("the example shows the skipped element and the condition behind it", () => {
@@ -55,10 +56,38 @@ test("negative numbers and a wrong starting value", () => {
 });
 
 test("every moment gives the same panel whichever way it was reached", () => {
-  for (const replay of Object.values(replays)) {
-    const forward = replay.frames.map((_, i) => ORDER.map((v) => panelAt(replay, v, i)));
-    const backward = replay.frames.map((_, i) => i).reverse().map((i) => ORDER.map((v) => panelAt(replay, v, i)));
+  for (const [name, replay] of Object.entries(replays)) {
+    const shape = SHAPES[name];
+    const forward = replay.frames.map((_, i) => ORDER.map((v) => panelAt(replay, v, i, shape)));
+    const backward = replay.frames.map((_, i) => i).reverse().map((i) => ORDER.map((v) => panelAt(replay, v, i, shape)));
     expect(backward.reverse()).toEqual(forward);
-    replay.frames.forEach((_, i) => expect(headline(replay, i)).not.toMatch(/undefined|null/));
+    replay.frames.forEach((_, i) => expect(headline(replay, i, shape)).not.toMatch(/undefined|null/));
   }
+});
+
+test("a search that stops at a match has not skipped the rest", () => {
+  const replay = replays["linear-search"];
+  const end = panelAt(replay, "expected", final(replay), "find");
+  expect(end.output).toBe("1");
+  expect(end.read.has(3)).toBe(false);
+  expect(end.skipped.size).toBe(0);
+});
+
+test("binary search shows its range, and what is outside it", () => {
+  const replay = replays["binary-search"];
+  const states = replay.frames.map((_, i) => panelAt(replay, "expected", i, "halving"));
+  expect(states.some((s) => s.outside.size === 3)).toBe(true);
+  expect(states.every((s) => s.skipped.size === 0)).toBe(true);
+  expect(states.at(-2)!.pointers.map((p) => p.name).sort()).toEqual(["high", "low", "mid"]);
+  const at = replay.splits[0]!.frame;
+  expect(panelAt(replay, "code", at, "halving").status).not.toBe("running");
+});
+
+test("sorting counts rounds and not the loop that prints", () => {
+  const replay = replays["bubble-sort"];
+  const end = panelAt(replay, "expected", final(replay), "sort");
+  expect(end.round).toBe(3);
+  expect(end.output.trim()).toBe("1 2 4 5");
+  expect(end.array).toEqual([1, 2, 4, 5]);
+  expect(panelAt(replay, "expected", 0, "sort").array).toEqual([5, 1, 4, 2]);
 });

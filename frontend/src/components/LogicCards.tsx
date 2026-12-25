@@ -1,8 +1,8 @@
 import { motion } from "framer-motion";
-import { STEPS } from "../content";
-import type { Logic, StepName } from "../types";
+import type { Logic, LogicStepSpec, StepName } from "../types";
 
 interface Props {
+  steps: LogicStepSpec[];
   logic: Logic;
   confirmed: boolean;
   disabled: boolean;
@@ -11,16 +11,18 @@ interface Props {
 }
 
 /** The student's logic as a thread. A step they have not said is an open stop on it. */
-export function LogicCards({ logic, confirmed, disabled, answers, onAnswer }: Props) {
+export function LogicCards({ steps, logic, confirmed, disabled, answers, onAnswer }: Props) {
+  // An optional step is shown only if the student said it.
+  const shown = steps.filter(({ name, optional }) => !optional || logic[name]?.expression);
   return (
     <ol className="relative">
-      {STEPS.map(({ name, label }, index) => {
+      {shown.map(({ name, label }, index) => {
         const step = logic[name];
         const question = logic.ambiguities.find((item) => item.step === name);
         const open = Boolean(question);
         return (
           <li key={name} className="relative pb-2 pl-8 last:pb-0">
-            {index < STEPS.length - 1 && (
+            {index < shown.length - 1 && (
               <motion.span
                 aria-hidden
                 className="absolute top-[22px] left-[7px] h-full w-0.5 origin-top bg-thinking"
@@ -44,9 +46,9 @@ export function LogicCards({ logic, confirmed, disabled, answers, onAnswer }: Pr
             >
               <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                 <span className="text-soft">{label}</span>
-                {step.expression && <code className="font-mono text-[14px]">{step.expression}</code>}
+                {step?.expression && <code className="font-mono text-[14px] break-words">{step.expression}</code>}
               </div>
-              {step.evidence && (
+              {step?.evidence && (
                 <p className="text-[13px] text-soft">
                   {step.status === "stated" ? "You said" : "Worked out from"} “{step.evidence}”
                 </p>

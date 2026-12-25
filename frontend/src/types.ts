@@ -6,7 +6,26 @@ export type StepName =
   | "loop_end_condition"
   | "comparison"
   | "update"
-  | "output";
+  | "output"
+  | "after_match"
+  | "not_found"
+  | "second_start"
+  | "second_comparison"
+  | "second_update"
+  | "low_start"
+  | "high_start"
+  | "middle"
+  | "direction"
+  | "direction_true"
+  | "direction_false"
+  | "outer_start"
+  | "outer_condition"
+  | "inner_start"
+  | "inner_condition"
+  | "early_stop";
+
+/** The values a problem's program starts with. */
+export type Input = { a: number[] } & Record<string, number | number[]>;
 
 export interface LogicStep {
   evidence: string | null;
@@ -21,7 +40,8 @@ export interface Question {
   readings: string[];
 }
 
-export type Logic = Record<StepName, LogicStep> & { ambiguities: Question[] };
+/** Each problem has its own steps. See `Problem.steps`. */
+export type Logic = Partial<Record<StepName, LogicStep>> & { ambiguities: Question[] };
 
 export interface Transcript {
   transcript: string;
@@ -89,12 +109,19 @@ export interface Tally {
 
 export interface Finding {
   kind: "conceptual" | "implementation";
-  input: { a: number[] };
+  input: Input;
   expected_output: string;
   intended_output: string;
   code_output: string;
   divergence: {
-    kind: "not_checked" | "different_answer" | "runtime_error" | "never_ends" | "output";
+    kind: 
+      | "not_checked"
+      | "different_answer"
+      | "different_range"
+      | "different_array"
+      | "runtime_error"
+      | "never_ends"
+      | "output";
     element: number | null;
     baseline: Version;
     other: Version;
@@ -127,10 +154,19 @@ export interface Split {
 }
 
 export interface Replay {
-  input: { a: number[] };
+  input: Input;
   runs: Record<
     Version,
-    { source: string; result: Execution; answer: string | null; index: string | null }
+    {
+      source: string;
+      result: Execution;
+      answer: string | null;
+      index: string | null;
+      /** Variables that point into the array. */
+      pointers: string[];
+      /** Binary search only: the variables at both ends of the range. */
+      range: string[];
+    }
   >;
   frames: Frame[];
   splits: Split[];
@@ -174,7 +210,7 @@ export interface Report {
   verdict: Verdict;
   summary: string;
   findings: Finding[];
-  runs: ({ input: { a: number[] } } & Record<Version, { result: Execution }>) | null;
+  runs: ({ input: Input } & Record<Version, { result: Execution }>) | null;
   assumptions: string[];
   inputs_tested: number;
   intended_tally: Tally | null;
@@ -183,14 +219,38 @@ export interface Report {
   code_errors: CodeProblem[];
 }
 
+export interface InputSpec {
+  name: string;
+  kind: "array" | "int";
+  length_name: string | null;
+  max_length: number;
+  smallest: number;
+  largest: number;
+  increasing: boolean;
+}
+
+export interface LogicStepSpec {
+  name: StepName;
+  label: string;
+  question: string;
+  optional: boolean;
+}
+
+/** What kind of algorithm it is, which decides how its runs are drawn. */
+export type Shape = "scan" | "find" | "two_best" | "halving" | "sort";
+
 export interface Problem {
   id: string;
   title: string;
   statement: string;
+  constraints: string[];
   difficulty: "Easy" | "Medium" | "Hard";
   topics: string[];
-  inputs: { name: string; kind: "array" | "int"; length_name: string | null }[];
+  shape: Shape;
+  steps: LogicStepSpec[];
+  inputs: InputSpec[];
   variables: Record<string, string>;
-  example: { a: number[] };
+  example: Input;
   example_output: string;
+  more_examples: { input: Input; output: string; note: string }[];
 }

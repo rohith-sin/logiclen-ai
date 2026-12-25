@@ -40,6 +40,8 @@ class _Track:
 
     def __init__(self, trace: Trace, size: int):
         self.trace, self.index = trace, loop_index(trace)
+        self.moves = {self.index, *(trace.range_ends() or ())}
+        self.printing = trace.printing_loops() if trace.shape == "sort" else set()
         self.checks = {s.step for s in loop_checks(trace)}
         self.answer = trace.answer.split("[")[0] if trace.answer else None
         self.steps = trace.result.steps[1:]
@@ -55,6 +57,8 @@ class _Track:
         last = None
         for step in self.steps:
             here = (step.loops[0].line, step.loops[0].iteration) if step.loops else None
+            if here and here[0] in self.printing:
+                here = None  # printing the result is not a round of the sort
             if here:
                 if here != last:
                     chunks.append(("round", []))
@@ -105,15 +109,22 @@ class _Track:
         if step.condition:
             return "check" if step.step in self.checks else "compare"
         names = {c.name for c in step.changes}
-        if self.answer in names:
+        if self.answer in names or (self.trace.shape == "sort" and self.trace.array in names):
             return "update"
-        return "advance" if self.index in names else "other"
+        return "advance" if self.moves & names or self._next_loop(names) else "other"
+
+    def _next_loop(self, names: set[str]) -> bool:
+        return self.trace.shape == "sort" and bool(names & set(self.trace.subscripts()))
 
 
 def line_up(traces: dict[Version, Trace], size: int) -> list[Frame]:
     """The shared timeline. Every frame says where each version is."""
     tracks = {name: _Track(trace, size) for name, trace in traces.items()}
-    by_element = all(track.in_order() for track in tracks.values())
+    # A search that jumps, or a sort that comes back, has rounds rather than elements.
+    by_element = all(
+        track.trace.shape not in ("halving", "sort") and track.in_order()
+        for track in tracks.values()
+    )
     parts = {name: track.parts(by_element) for name, track in tracks.items()}
     at = {name: trace.result.steps[0] for name, trace in traces.items()}
     frames: list[Frame] = []
@@ -171,7 +182,8 @@ def frame_of(
 
 def _decided(trace: Trace, last: int) -> int:
     """The step of a round where its answer was settled, before moving to the next element."""
+    index = loop_index(trace)
     for step in reversed(trace.result.steps[: last + 1]):
-        if step.condition or any(c.name != loop_index(trace) for c in step.changes):
+        if step.condition or any(c.name != index for c in step.changes):
             return step.step
     return last

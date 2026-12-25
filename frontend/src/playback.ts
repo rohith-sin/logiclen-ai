@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { VERSIONS } from "./content";
-import type { Condition, Frame, Replay, Split, Step, Version } from "./types";
+import { showInput } from "./parseInput";
+import type { Condition, Frame, Replay, Shape, Split, Step, Version } from "./types";
 
 export const ORDER: Version[] = ["expected", "intended", "code"];
 export const SPEEDS = [0.5, 1, 1.5, 2];
@@ -26,7 +27,13 @@ export interface PanelState {
   active: Map<number, "read" | "write" | "invalid">;
   read: Set<number>;
   skipped: Set<number>;
+  /** Outside the range that binary search is still looking at. */
+  outside: Set<number>;
   pointer: number | null;
+  /** Every variable that points into the array now. */
+  pointers: { name: string; at: number }[];
+  /** Sorting only: the round of the outer loop. */
+  round: number | null;
   answer: number | null;
   /** The answer before this step, if this step changed it. */
   was: number | null;
@@ -42,18 +49,22 @@ const readsOf = (steps: Step[], array: string) =>
     ),
   );
 
-export function panelAt(replay: Replay, version: Version, index: number): PanelState {
+export function panelAt(replay: Replay, version: Version, index: number, shape: Shape = "scan"): PanelState {
   const frame = replay.frames[index]!;
-  const { result, answer: name, index: loop } = replay.runs[version];
+  const { result, answer: name, index: loop, pointers: names, range } = replay.runs[version];
   const { steps } = result;
   const step = steps[frame.steps[version]]!;
-  const array = Object.keys(replay.input)[0]!;
+  const array = "a";
   const moved = frame.moved.includes(version);
   const past = steps.slice(0, step.step + 1);
   const last = steps.length - 1;
   const lastInLoop = steps.reduce((found, s) => (s.loops.length ? s.step : found), -1);
   const left = lastInLoop >= 0 && step.step >= lastInLoop;
-  const pointer = loop ? (step.variables[loop] ?? null) : null;
+  const pointers = names.flatMap((variable) => {
+    const at = step.variables[variable];
+    return typeof at === "number" ? [{ name: variable, at }] : [];
+  });
+  const pointer = (loop && names.includes(loop) ? step.variables[loop] : pointers.at(-1)?.at) ?? null;
 
   const status: Status = step.error
     ? "error"
@@ -68,12 +79,22 @@ export function panelAt(replay: Replay, version: Version, index: number): PanelS
             : "waiting";
 
   // Skipped means never read in the whole run, shown once this version has gone past it.
+  // A search may stop at a match, and halving and sorting do not visit every place in order.
   const everRead = readsOf(steps, array);
+  const wentThrough =
+    shape === "scan" || shape === "two_best" || steps[lastInLoop]?.condition?.result === false;
   const skipped = new Set<number>();
   step.arrays[array]?.forEach((_, k) => {
-    const gone = left || status === "finished" || status === "error" || (pointer !== null && pointer > k);
-    if (!everRead.has(k) && gone) skipped.add(k);
+    if (shape === "halving" || shape === "sort") return;
+    const past = wentThrough && (left || status === "finished" || status === "error");
+    if (!everRead.has(k) && (past || (pointer !== null && pointer > k))) skipped.add(k);
   });
+
+  const outside = new Set<number>();
+  const [low, high] = range.map((variable) => step.variables[variable]);
+  if (typeof low === "number" && typeof high === "number") {
+    step.arrays[array]?.forEach((_, k) => (k < low || k > high) && outside.add(k));
+  }
 
   const change = (variable: string) =>
     moved ? (step.changes.find((c) => c.name === variable && c.index === null)?.before ?? null) : null;
@@ -90,7 +111,14 @@ export function panelAt(replay: Replay, version: Version, index: number): PanelS
     ),
     read: readsOf(past, array),
     skipped,
+    outside,
     pointer,
+    pointers,
+    // The loop that prints the array is not a round.
+    round:
+      shape === "sort"
+        ? (past.reduce<number | null>((found, s) => (s.loops.length > 1 ? s.loops[0]!.iteration : found), null))
+        : null,
     answer: frame.answers[version],
     was: name ? change(name) : null,
     others: Object.entries(step.variables)
@@ -101,11 +129,14 @@ export function panelAt(replay: Replay, version: Version, index: number): PanelS
   };
 }
 
+/** INT_MIN is easier to read by its name. */
+export const shown = (value: number | null) => (value === -(2 ** 31) ? "INT_MIN" : value);
+
 export const truth = (value: boolean) => (value ? "true" : "false");
 
 /** Such as "3 < 3", with the numbers that were compared. */
 export const compared = (condition: Condition) =>
-  condition.comparisons.map((c) => `${c.left} ${c.operator} ${c.right}`).join(", ");
+  condition.comparisons.map((c) => `${shown(c.left)} ${c.operator} ${shown(c.right)}`).join(", ");
 
 /** What one step did, in a few words. */
 export function action(step: Step): string {
@@ -119,30 +150,35 @@ export function action(step: Step): string {
   const change = step.changes[0];
   if (change) {
     const name = change.index === null ? change.name : `${change.name}[${change.index}]`;
-    if (change.before === null) return `${name} starts at ${change.after}.`;
+    if (change.before === null) return `${name} starts at ${shown(change.after)}.`;
     return change.before === change.after
-      ? `${name} stays ${change.after}.`
-      : `${name} goes from ${change.before} to ${change.after}.`;
+      ? `${name} stays ${shown(change.after)}.`
+      : `${name} goes from ${shown(change.before)} to ${shown(change.after)}.`;
   }
   return step.expression ?? step.operation;
 }
 
 /** One line that says what this moment is about. */
-export function headline(replay: Replay, index: number): string {
+export function headline(replay: Replay, index: number, shape: Shape = "scan"): string {
   const { event, element, round }: Frame = replay.frames[index]!;
   const setup = !replay.frames.slice(0, index + 1).some((frame) => frame.event === "check");
   const here = element !== null ? `a[${element}]` : round !== null ? `round ${round}` : null;
   switch (event) {
     case "start":
-      return `All three are ready to run on [${replay.input.a.join(", ")}].`;
+      return `All three are ready to run on ${showInput(replay.input)}.`;
     case "check":
+      if (shape === "sort") return here ? `Should ${here} go on?` : "Is the sorting done?";
       return here ? `Should the loop go on to ${here}?` : "Is there anything left to read?";
     case "compare":
       if (element !== null) return `Comparing a[${element}]`;
       return round !== null ? `Comparing in round ${round}` : "Checking a condition";
     case "update":
-      return setup ? "Choosing a starting value" : here ? `Updating the answer at ${here}` : "Updating the answer";
+      if (setup) return "Choosing a starting value";
+      if (shape === "sort") return round !== null ? `Changing the array in round ${round}` : "Changing the array";
+      if (shape === "find" || shape === "halving") return here ? `Setting the answer at ${here}` : "Setting the answer";
+      return here ? `Updating the answer at ${here}` : "Updating the answer";
     case "advance":
+      if (shape === "halving") return setup ? "Setting the search range" : "Making the search range smaller";
       return setup ? "Setting the loop index" : "Moving to the next position";
     case "output":
       return "Printing the answer";

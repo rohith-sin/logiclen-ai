@@ -1,13 +1,17 @@
 import { ArrowLeft, Check, CircleCheck, Code2, Lightbulb, Play, Wrench, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { STEPS, VERSIONS } from "../content";
+import { VERSIONS } from "../content";
 import { findSpan } from "../highlight";
+import { showInput } from "../parseInput";
 import type {
   Feedback,
   FeedbackLanguage,
   Finding,
+  Input,
   Logic,
+  LogicStepSpec,
   MistakeIdeas,
+  Problem,
   Replay,
   Report,
   StepName,
@@ -16,6 +20,7 @@ import type {
   Version,
 } from "../types";
 import type { Focus } from "./CodeEditor";
+import { ArrayRows, type Row } from "./ArrayRows";
 import { Listen, WithCode } from "./Listen";
 import { Threads } from "./Threads";
 import { Visualiser } from "./Visualiser";
@@ -31,10 +36,11 @@ const DIAGNOSIS: Partial<Record<Verdict, string>> = {
 };
 
 interface Props {
+  problem: Problem;
   report: Report;
   logic: Logic;
   code: string;
-  testInput: number[];
+  testInput: Input;
   /** Plays the visualiser on its own, for the example. */
   demo: boolean;
   /** The logic is an earlier answer, because Sarvam AI cannot answer now. */
@@ -44,19 +50,18 @@ interface Props {
   voice: FeedbackLanguage;
   onVoice: (language: FeedbackLanguage) => void;
   onSpeak: (kind: Finding["kind"], language: FeedbackLanguage) => Promise<Feedback>;
-  onReplay: (input: number[]) => Promise<Replay>;
+  onReplay: (input: Input) => Promise<Replay>;
   onBack: () => void;
   onFixLogic: () => void;
   onFixCode: (focus: Focus | null) => void;
 }
 
 const printed = (output: string) => output.trim() || "nothing";
-const list = (values: number[]) => `[${values.join(", ")}]`;
 const focusOf = ({ explanation: { line, expression } }: Finding): Focus | null =>
   line ? { line, expression } : null;
 
 export function ReportView(props: Props) {
-  const { report, logic, code, demo, onBack, onFixLogic, onFixCode } = props;
+  const { problem, report, logic, code, demo, onBack, onFixLogic, onFixCode } = props;
   const [watch, setWatch] = useState(0);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
@@ -78,7 +83,7 @@ export function ReportView(props: Props) {
   const { findings, runs, verdict } = report;
   const first = findings[0];
   const inThinking = first?.kind === "conceptual";
-  const sameInput = findings.length === 2 && list(first!.input.a) === list(findings[1]!.input.a);
+  const sameInput = findings.length === 2 && showInput(first!.input) === showInput(findings[1]!.input);
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
@@ -146,6 +151,7 @@ export function ReportView(props: Props) {
         {findings.map((finding, index) => (
           <FindingView
             key={finding.kind}
+            problem={problem}
             finding={finding}
             place={findings.length === 2 ? `Mistake ${index + 1} of 2,` : ""}
             logic={logic}
@@ -165,7 +171,7 @@ export function ReportView(props: Props) {
           <section className="rounded-lg border border-line bg-panel p-5 sm:p-6">
             <h2 className="text-xl font-semibold">All three gave the same result</h2>
             <p className="mt-1 mb-5 text-soft">
-              Shown on <code className="font-mono text-ink">{list(runs.input.a)}</code>. Passing every
+              Shown on <code className="font-mono text-ink">{showInput(runs.input)}</code>. Passing every
               test is strong evidence, not a proof.
             </p>
             <Outputs
@@ -176,17 +182,22 @@ export function ReportView(props: Props) {
               }}
             />
             <div className="mt-6">
-              <Threads
-                values={runs.input.a}
-                baseline={{ version: "intended", label: "Your thinking" }}
-                other={{ version: "code", label: "Your code" }}
-                parts={null}
-                description="Your thinking and your code stay together along the whole array."
-              />
+              {inOrder(problem) ? (
+                <Threads
+                  values={runs.input.a}
+                  baseline={{ version: "intended", label: "Your thinking" }}
+                  other={{ version: "code", label: "Your code" }}
+                  parts={null}
+                  description="Your thinking and your code stay together along the whole array."
+                />
+              ) : (
+                <ArrayRows rows={rowsOf(problem, runs.input, runs.expected.result.output, null)} />
+              )}
             </div>
           </section>
         )}
         <Visualiser
+          problem={problem}
           testInput={props.testInput}
           findings={findings}
           load={props.onReplay}
@@ -216,6 +227,7 @@ function TallyBar({ name, tally, tone }: { name: string; tally: Tally | null; to
 }
 
 function FindingView({
+  problem,
   finding,
   place,
   logic,
@@ -224,6 +236,7 @@ function FindingView({
   ideas,
   listen,
 }: {
+  problem: Problem;
   finding: Finding;
   place: string;
   logic: Logic;
@@ -258,7 +271,7 @@ function FindingView({
         {listen}
         <div className="my-5">
           {thinking ? (
-            <StepEvidence steps={finding.steps_to_review} logic={logic} />
+            <StepEvidence specs={problem.steps} steps={finding.steps_to_review} logic={logic} />
           ) : (
             <CodeEvidence code={code} focus={focusOf(finding)} onFixCode={onFixCode} />
           )}
@@ -270,24 +283,60 @@ function FindingView({
         <p className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
           <span>
             <span className="text-soft">What each one prints for </span>
-            <code className="font-mono text-[16px]">{list(finding.input.a)}</code>
+            <code className="font-mono text-[16px]">{showInput(finding.input)}</code>
           </span>
           <span className="text-[13px] text-soft">The simplest input found that shows this</span>
         </p>
         <Outputs outputs={outputs} />
         <div className="mt-6">
-          <Threads
-            values={finding.input.a}
-            baseline={label(split.baseline)}
-            other={label(split.other)}
-            parts={split.element ?? "end"}
-            description={`${explanation.example} ${VERSIONS[split.baseline].name} prints ${printed(outputs[split.baseline])}. ${VERSIONS[split.other].name} prints ${printed(outputs[split.other])}.`}
-          />
+          {inOrder(problem) ? (
+            <Threads
+              values={finding.input.a}
+              baseline={label(split.baseline)}
+              other={label(split.other)}
+              parts={split.element ?? "end"}
+              description={`${explanation.example} ${VERSIONS[split.baseline].name} prints ${printed(outputs[split.baseline])}. ${VERSIONS[split.other].name} prints ${printed(outputs[split.other])}.`}
+            />
+          ) : (
+            <ArrayRows
+              rows={rowsOf(problem, finding.input, finding.expected_output, {
+                label: VERSIONS[split.other].name,
+                output: outputs[split.other],
+              })}
+            />
+          )}
         </div>
         {ideas && ideas.suggestions.length > 0 && <Ideas ideas={ideas} />}
       </div>
     </section>
   );
+}
+
+/** These read the array from one end to the other, so their paths can be drawn along it. */
+const inOrder = ({ shape }: Problem) => shape !== "halving" && shape !== "sort";
+
+const numbers = (output: string) => output.trim().split(/\s+/).filter(Boolean);
+
+/** The array of a search with the target marked, or a sort before and after. */
+function rowsOf(
+  { shape }: Problem,
+  input: Input,
+  expected: string,
+  other: { label: string; output: string } | null,
+): Row[] {
+  if (shape === "halving") {
+    return [{ label: `Target ${input.target}`, values: input.a, marked: [Number(expected.trim())] }];
+  }
+  const right = numbers(expected);
+  const rows: Row[] = [
+    { label: "Before", values: input.a },
+    { label: "Expected", values: right },
+  ];
+  if (other) {
+    const values = numbers(other.output);
+    rows.push({ label: other.label, values, wrong: values.flatMap((v, i) => (v === right[i] ? [] : [i])) });
+  }
+  return rows;
 }
 
 /** A guess about the student's thinking, kept visibly apart from what the runs proved. */
@@ -335,7 +384,7 @@ function Outputs({ outputs }: { outputs: Record<Version, string> }) {
             <dt className={`font-medium ${text}`}>{name}</dt>
             <dd>
               <span
-                className={`my-1 block truncate font-mono leading-tight ${value.length > 5 ? "text-lg" : "text-3xl"}`}
+                className={`my-1 block font-mono leading-tight ${value.length > 14 ? "text-[13px] break-words" : value.length > 5 ? "truncate text-lg" : "truncate text-3xl"}`}
                 title={value}
               >
                 {value}
@@ -361,22 +410,22 @@ function Outputs({ outputs }: { outputs: Record<Version, string> }) {
   );
 }
 
-function StepEvidence({ steps, logic }: { steps: StepName[]; logic: Logic }) {
+function StepEvidence({ specs, steps, logic }: { specs: LogicStepSpec[]; steps: StepName[]; logic: Logic }) {
   if (!steps.length) return null;
   return (
     <div className="space-y-2">
       <p className="text-soft">Think again about {steps.length === 1 ? "this step" : "these steps"}:</p>
-      {STEPS.filter(({ name }) => steps.includes(name)).map(({ name, label }) => (
+      {specs.filter(({ name }) => steps.includes(name)).map(({ name, label }) => (
         <div key={name} className="rounded-md border border-error/60 bg-error/10 px-4 py-3">
           <p className="flex flex-wrap items-baseline justify-between gap-x-4">
             {label}
             <code className="font-mono text-[16px]">
-              <mark className="mistake-text bg-transparent text-ink">{logic[name].expression}</mark>
+              <mark className="mistake-text bg-transparent text-ink">{logic[name]?.expression}</mark>
             </code>
           </p>
-          {logic[name].evidence && (
+          {logic[name]?.evidence && (
             <p className="text-[13px] text-soft">
-              {logic[name].status === "stated" ? "You said" : "Worked out from"} “{logic[name].evidence}”
+              {logic[name]!.status === "stated" ? "You said" : "Worked out from"} “{logic[name]!.evidence}”
             </p>
           )}
         </div>
