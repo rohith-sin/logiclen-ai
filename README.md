@@ -1,5 +1,7 @@
 # LogicLens AI
 
+**Debug your thinking. Understand your code.**
+
 LogicLens AI helps programming students find out *why* their code is wrong. It compares three versions of the same solution:
 
 1. **Expected logic:** a verified reference algorithm.
@@ -15,7 +17,7 @@ Built by [Rohith Singothu](https://github.com/rohith-sin) for the Sarvam AI Year
 | Part | State |
 | --- | --- |
 | Intended logic from a written explanation (Sarvam 105B) | Working |
-| Voice explanations in Indian languages | Planned |
+| Voice explanations in Telugu, Tamil, Hindi and English (Saaras) | Working, tested with synthetic speech |
 | Running and tracing the student's C code | Planned |
 | Three-way comparison, counterexamples and visualisation | Planned |
 | Spoken feedback in the student's language | Planned |
@@ -41,10 +43,22 @@ They said where they start and which elements they visit. They did not say what 
 
 - The model is never shown the reference algorithm.
 - It must quote the student before writing each step, and the server checks that the quote is in the explanation. If it is not, the student is asked to confirm.
-- An operator such as `>` is kept only if the student's words support it.
+- An operator such as `>`, or the end of a loop, is kept only if the student's words support it.
 - Clarification questions have fixed wording, so they cannot hint at the answer.
 
 Every expression is also checked against a small C-like syntax. Malformed model output is retried.
+
+## How voice input works
+
+1. The browser records up to 28 seconds. The server accepts up to 30 seconds and 6 MB.
+2. The server checks the recording and converts it to 16 kHz WAV in memory. Recordings are never saved.
+3. Saaras transcribes it, keeping English terms such as "index" in English and the rest in its own script.
+4. The student reads the transcript and fixes any misheard words.
+5. Only the confirmed text goes to intent extraction.
+
+Silence, noise and unclear speech are rejected with a message, so the student is never shown words they did not say.
+
+To try it, start the server and open <http://127.0.0.1:8000/voice-test>.
 
 ## Setup
 
@@ -77,11 +91,21 @@ Open <http://127.0.0.1:8000/docs> to try the API in a browser.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/api/v1/intent` | Convert an explanation into the intended algorithm |
+| `POST` | `/api/v1/transcriptions` | Transcribe a recording for review |
+| `POST` | `/api/v1/intent` | Convert a confirmed explanation into the intended algorithm |
 | `GET` | `/api/v1/problems` | List the supported problems |
 | `GET` | `/health` | Health check |
 
-Request:
+Send a recording as the raw request body, with its content type. `language` is optional (`te-IN`, `ta-IN`, `hi-IN` or `en-IN`) and adds a warning if another language is heard:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/api/v1/transcriptions?language=te-IN" \
+  -H "Content-Type: audio/webm" --data-binary @recording.webm
+```
+
+Errors have a readable `detail` and a stable `code`, such as `no_speech`, `unclear_speech`, `too_long` or `unsupported_format`.
+
+Intent request:
 
 ```json
 {
@@ -111,16 +135,21 @@ pytest            # fast, no network or API key needed
 pytest -m live    # calls the real Sarvam API and uses a few credits
 ```
 
-The live tests cover English, romanised Telugu-English and Telugu script, including explanations with deliberate mistakes.
+The live tests cover written English, romanised Telugu-English and Telugu script, and spoken Telugu, Telugu-English, Tamil-English, Hindi-English and English. Several explanations contain deliberate mistakes that must be kept.
+
+The spoken tests use synthetic speech made with Bulbul. They show that the pipeline works, not how accurate it is for real students.
 
 ## Sarvam products used
 
 | Product | Purpose | Code |
 | --- | --- | --- |
 | Sarvam 105B | Turns a multilingual explanation into structured intent | [`backend/app/intent.py`](backend/app/intent.py) |
+| Saaras | Transcribes spoken explanations | [`backend/app/transcription.py`](backend/app/transcription.py) |
 
 ## Known limits
 
-- Explanations are typed for now. Voice input is the next step.
+- Voice input has not yet been measured with real speakers, accents or noisy rooms.
+- Spoken code such as "a of i" can be misheard, so the transcript should be checked.
+- Recordings are limited to 30 seconds.
 - Only algorithms with a single loop fit the current format.
 - Model output can vary. When the service is unsure, it asks the student instead of guessing.

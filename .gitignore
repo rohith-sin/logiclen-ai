@@ -9,6 +9,14 @@
 # Local tool settings
 .claude/settings.local.json
 
+# Recordings and generated test speech
+backend/tests/.audio_cache/
+*.webm
+*.wav
+*.ogg
+*.m4a
+*.mp3
+
 # Dependencies and build output
 node_modules/
 .next/

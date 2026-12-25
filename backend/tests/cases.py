@@ -50,6 +50,15 @@ CASES: dict[str, tuple[str, tuple]] = {
         "Array lo unna elements anni okkokkati check chesi, chivariki answer print chestha.",
         (None, "i=0", "i<n", None, None, "print(max)"),
     ),
+    "telugu_script_no_loop_end": (
+        "Max-ని 0-తో start చేసి, index 1 నుండి loop run చేస్తాను. 'a of i', max కంటే చిన్నది "
+        "అయితే max = a[i] చేస్తాను. చివరికి max print చేస్తాను.",
+        ("max=0", "i=1", None, "a[i]<max", "max=a[i]", "print(max)"),
+    ),
+    "english_no_loop_end": (
+        "max starts as a[0]. I run a loop from index 1. When a[i] > max, max = a[i]. Print max.",
+        ("max=a[0]", "i=1", None, "a[i]>max", "max=a[i]", "print(max)"),
+    ),
     "heldout_english_min": (
         "Assume the first element is the biggest. Visit the rest of the array one by one. "
         "Whenever the current element is less than max, replace max with it. Finally return max.",

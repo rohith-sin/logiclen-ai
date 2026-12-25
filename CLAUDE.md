@@ -1,0 +1,106 @@
+# LogicLens AI: project context
+
+Read this first, then `TASKS.md` for current work and `HACKATHON.md` for scoring.
+
+- **Tagline:** Debug your thinking. Understand your code.
+- **Developer:** Rohith Singothu (`rohith-sin`), solo
+- **Event:** Sarvam AI Year-End Hackathon 2026, Open Initiative track. Closes at 12 AM IST on 30 December 2026.
+- **Priority:** a working, polished product. Judges are 90% of the result, the leaderboard 10%.
+
+## Core idea
+
+Compare three versions of one solution:
+
+1. **Expected logic:** a verified reference algorithm.
+2. **Intended logic:** the student's spoken explanation, structured and confirmed by the student.
+3. **Implemented logic:** what the student's C code does when it runs.
+
+From these, identify conceptual mistakes, implementation mistakes, both together, and ambiguous explanations.
+
+## Rules that must not be broken
+
+- **Never silently correct or complete the student's logic**, in transcription, extraction or display. If something was not said, it is missing and the student is asked.
+- The extraction model never sees the reference algorithm.
+- Text shown to students before the report must not hint at the answer.
+- Speech key terms must not include comparison words such as "greater".
+- A transcript goes to intent extraction only after the student confirms it.
+- Recordings stay in memory. Never write them to disk, a database or logs.
+- The comparison engine is deterministic. Language models explain results; they do not decide them.
+- Student C code runs only in our restricted interpreter. Never compile it or run it natively.
+- Every Sarvam integration needs a real purpose. Never invent test results; label synthetic speech as synthetic.
+
+## Architecture
+
+| Layer | Choice | State |
+| --- | --- | --- |
+| Backend | Python, FastAPI, Pydantic | In use |
+| C execution | pycparser and a restricted interpreter with tracing | Phase 3 |
+| Comparison | Deterministic engine with counterexamples | Phase 4 |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide React, Monaco Editor, custom SVG animation | Phase 5 |
+| Data | Supabase, with a guest mode for judges | Phase 8 |
+| Hosting | Vercel (frontend), Render (backend) | Phase 9 |
+
+Backend modules in `backend/app`:
+
+| File | Purpose |
+| --- | --- |
+| `main.py` | Routes and dependencies |
+| `audio.py` | Checks recordings and converts them to 16 kHz WAV, in memory |
+| `transcription.py` | Saaras speech to text |
+| `intent.py` | Sarvam 105B intent extraction, with checks against the student's words |
+| `problems.py` | Problem catalogue and variable names. No reference answers here |
+| `errors.py` | Maps upstream failures to safe messages |
+| `static/voice-test.html` | Temporary developer page, replaced by the workspace in Phase 5 |
+
+## Sarvam integrations
+
+1. Sarvam 105B: intent extraction (done)
+2. Saaras: voice input (done)
+3. Bulbul: spoken debugging feedback
+4. Prism: misconception classification
+5. Translate: multilingual explanations
+6. Document AI: read programming questions from documents
+7. Token Factory embeddings: find similar past mistakes
+
+Before changing Sarvam code, read <https://docs.sarvam.ai/api/developer-tools/build-with-ai.md> and the endpoint's own page. Check models, prices and languages there, not from memory.
+
+## Product scope
+
+- **Problems:** largest element, second-largest distinct element, linear search, binary search, bubble sort. Finish the first end to end before adding others.
+- **Screens:** landing, sign-in and onboarding, dashboard, problem library, fullscreen coding workspace, three-way visualiser, AI debug report, mistake memory, achievements and profile.
+- **Signature feature:** three synchronised execution panels with array animation, variables, active indexes, highlighted code lines, a timeline, playback controls and divergence detection.
+
+## Design
+
+Deep charcoal theme, Inter and JetBrains Mono. A dashboard with a sidebar, and an immersive fullscreen workspace.
+
+| Colour | Meaning |
+| --- | --- |
+| Violet | Main accent; "Your thinking" panel |
+| Cyan | Second accent; "Your code" panel |
+| Emerald | Correct logic; "Expected logic" panel |
+| Amber | Conceptual error |
+| Coral | Implementation error |
+
+## Roadmap
+
+1. Sarvam 105B intent extraction
+2. Saaras voice input
+3. Restricted C execution and tracing
+4. Three-way comparison and counterexamples
+5. Frontend foundation and coding workspace
+6. Animated execution visualiser
+7. Bulbul feedback and Prism classification
+8. More problems and languages, mistake memory, gamification
+9. Deployment, testing, documentation and demo
+
+Work on one phase at a time and stop for Rohith's review after each.
+
+## Working rules
+
+- Run `pytest` in `backend` before every commit. Run `pytest -m live` after changing prompts or Sarvam calls. Keep live runs under 60 chat requests a minute.
+- Ask Rohith before every commit, push, public post or leaderboard form.
+- Commits are authored and committed by Rohith Singothu only, with no AI co-author trailers. Check both before pushing.
+- Never commit credentials or recordings. The API key lives in `.env`.
+- Never backdate or manufacture commits.
+- After each phase, report features, files, tests, real API results, credit use, issues, estimated points, and a suggested commit and post.

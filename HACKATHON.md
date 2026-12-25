@@ -88,7 +88,7 @@ Only the latest stage counts.
 
 | Date (IST) | Committed and pushed | Main commit | Hash | Estimated points |
 | --- | --- | --- | --- | --- |
-| 25 Dec | [x] | Set up repository and hackathon tracker | `489b217` | 5 |
+| 25 Dec | [x] | Extract intended algorithm with Sarvam 105B | `c28a9f8` | 5 |
 | 26 Dec | [ ] | | | 0 |
 | 27 Dec | [ ] | | | 0 |
 | 28 Dec | [ ] | | | 0 |
@@ -108,14 +108,14 @@ Status: Not planned, Planned, Working, Verified (tested and visible in the publi
 
 | Product | What it does | Purpose in our app | Code location | Status |
 | --- | --- | --- | --- | --- |
-| Sarvam 105B | Chat, reasoning, tool calling | Turns a student's explanation into structured intended logic | `backend/app/intent.py` | Working |
-| Token Factory | Open-weight LLMs on one API | To decide | | Not planned |
-| Sarvam Prism | Yes/no, choice and score decisions with probabilities | To decide | | Not planned |
-| Saaras | Speech to text and speech translation | Voice explanations in Indian languages | | Planned |
+| Sarvam 105B | Chat, reasoning, tool calling | Turns a student's explanation into structured intended logic | `backend/app/intent.py` | Verified |
+| Token Factory | Open-weight LLMs on one API | Embeddings to find similar past mistakes | | Planned |
+| Sarvam Prism | Yes/no, choice and score decisions with probabilities | Classify misconceptions | | Planned |
+| Saaras | Speech to text and speech translation | Voice explanations in Indian languages | `backend/app/transcription.py` | Working |
 | Bulbul | Text to speech | Spoken feedback in the student's language | | Planned |
 | Dictate | Speech to clean text | To decide | | Not planned |
-| Mayura / Sarvam Translate | Translate, transliterate, detect language | To decide | | Not planned |
-| Document AI | Parse, extract and translate documents | To decide | | Not planned |
+| Mayura / Sarvam Translate | Translate, transliterate, detect language | Explanations in the student's language | | Planned |
+| Document AI | Parse, extract and translate documents | Read programming questions from documents | | Planned |
 | Voice Agents | Build and deploy voice agents | To decide | | Not planned |
 | Content Studio | Dubbing and voice cloning | To decide | | Not planned |
 | Cowork | AI agents for work | To decide | | Not planned |
@@ -128,16 +128,18 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 
 | Language | Code | Text input | Voice input | Response | Voice output | End to end | Tested on |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Hindi | `hi-IN` | | | | | [ ] | |
+| Hindi | `hi-IN` | Pass (transcript) | Pass (synthetic) | | | [ ] | 25 Dec |
 | Bengali | `bn-IN` | | | | | [ ] | |
-| Tamil | `ta-IN` | | | | | [ ] | |
-| Telugu | `te-IN` | Pass (romanised and script) | | | | [ ] | 25 Dec, API only |
+| Tamil | `ta-IN` | Pass (transcript) | Pass (synthetic) | | | [ ] | 25 Dec |
+| Telugu | `te-IN` | Pass (romanised and script) | Pass (synthetic) | | | [ ] | 25 Dec |
 | Kannada | `kn-IN` | | | | | [ ] | |
 | Malayalam | `ml-IN` | | | | | [ ] | |
 | Marathi | `mr-IN` | | | | | [ ] | |
 | Gujarati | `gu-IN` | | | | | [ ] | |
 | Punjabi | `pa-IN` | | | | | [ ] | |
 | Odia | `od-IN` / `or-IN` | | | | | [ ] | |
+
+"Synthetic" means speech generated with Bulbul, through the real Saaras and Sarvam 105B APIs. English passed the same test. No real speaker has been tested yet.
 
 **Odia codes:** use `od-IN` for speech to text (REST, Batch), text to speech, voice cloning, translation, transliteration and document digitization. Use `or-IN` for realtime speech to text, Dictate, dubbing and document translation. The wrong code is rejected.
 
@@ -146,7 +148,7 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 | Category | How it is counted | Most available | Estimated now | Approved |
 | --- | --- | --- | --- | --- |
 | Progress | Latest stage only | 50 | 10 (Started) | 0 |
-| Sarvam products | 3 × 10, then 5 each (11 products) | 70 | 10 (Sarvam 105B) | 0 |
+| Sarvam products | 3 × 10, then 5 each (11 products) | 70 | 20 (Sarvam 105B, Saaras) | 0 |
 | Build streak | 5 × 5 days + 15 | 40 | 5 | 0 |
 | Project score | Five criteria, 0–10 each | 50 | Set by reviewers | 0 |
 | Indian languages | 2 × up to 10 | 20 | 0 | 0 |
@@ -155,9 +157,11 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 | README | Clear setup steps | 5 | 5 | 0 |
 | Social posts | 4 × 5 a day × 5 days | 100 | 0 | 0 |
 | Product feedback | Once | 10 | 0 | 0 |
-| **Total** | | **365** | **30** | **0** |
+| **Total** | | **365** | **40** | **0** |
 
-The estimate counts only once the intent service is pushed to the public repository. No language points are claimed yet, because there is no complete student journey to test.
+30 of these points are for work already pushed. The 10 for Saaras count only once Phase 2 is pushed. No language points are claimed yet, because there is no complete student journey to test.
+
+**Our target is 345:** progress 50, seven Sarvam products 50, streak 40, project score 50, languages 20, live link 10, demo 10, README 5, posts 100 and feedback 10.
 
 365 is arithmetic, not a target: it assumes all 11 products and 25 posts. The official page says there is no maximum.
 
@@ -171,10 +175,10 @@ The estimate counts only once the intent service is pushed to the public reposit
 | Originality | A fresh idea, or a new take on a known one | –/10 | |
 | Polish | Easy to use, with a clear README and demo | –/10 | |
 
-### First leaderboard update (draft, not sent)
+### First leaderboard update (draft)
 
 - **GitHub repo:** https://github.com/rohith-sin/logiclen-ai
-- **Sarvam products:** Sarvam 105B
+- **Sarvam products:** Sarvam 105B, plus Saaras once Phase 2 is pushed
 - **Live link and demo video:** leave empty for now
 
 > LogicLens AI helps programming students see whether a wrong program comes from a wrong idea or a wrong implementation. The first part works: a FastAPI service uses Sarvam 105B to turn an English, Telugu-English or Telugu explanation of "largest element in an array" into structured intended logic. It keeps the student's mistakes, quotes their own words for each step and asks about anything they left out. Next: voice explanations with Saaras and tracing the student's C code.
@@ -211,6 +215,10 @@ Accepted platforms: X, LinkedIn, Instagram, Threads, YouTube, Facebook, Bluesky,
 | 25 Dec | Sarvam 105B | `reasoning_effort` had no effect with a JSON schema: `medium` used 0 reasoning tokens, against 4,095 for the same prompt as plain text | `POST /v2/chat/completions`, `response_format` `json_schema` or `text`, `reasoning_effort: medium`, `max_tokens: 4096` | Structured answers get no reasoning, and nothing says so | Support both together, or document it and return a warning | Observed once in a direct comparison |
 | 25 Dec | Sarvam 105B | JSON schema output sometimes held corrupted text inside a string, such as `a[json:0]` in place of `a[i]` | Strict `json_schema`, temperature 0, code expressions in string fields | Valid JSON can still carry unusable values, so we validate and retry | Investigate constrained decoding of `[i]` inside strings | Observed several times in development |
 | 25 Dec | Sarvam 105B | Default `max_tokens` is 2048 in the API reference but 16384 in the model list | API reference for chat completions, and `GET /v2/models` | Unclear when long answers get cut off | Publish one value | Read in docs and API |
+| 25 Dec | Saaras v4 | Key terms made it invent speech for a silent file. With `te-IN` it returned "a లో maximum value, b లో maximum value, …"; with `unknown` it returned "அதே மாதிரி a of i." at 0.12 probability. Without key terms, `unknown` returned nothing | 4 s of digital silence, `codemix`, programming key terms. The `unknown` result repeated 4 times out of 4 | A learner could be shown logic they never said | Return an empty transcript when there is no speech, or add a speech confidence value | Reproduced |
+| 25 Dec | Saaras v4 | With a fixed `language_code`, silence and noise return a stray word ("ఆ."), and no probability is given to filter it | Silence, hiss and noise files with `te-IN` | Apps must give up the language hint to detect missing speech | Return a confidence value for fixed languages too | Reproduced |
+| 25 Dec | Saaras v4 | MP4 audio is rejected when labelled `video/mp4`, although MP4 is listed as supported | Upload an AAC `.mp4` with the Python SDK, which takes the type from the file name | Confusing for apps that accept phone recordings | Accept `video/mp4` with an audio track, or explain it in the docs | Observed once |
+| 25 Dec | Saaras v4 | "a of i" inside a Telugu sentence is often heard as "If i", even with it set as a key term | Synthetic Telugu speech, `codemix` | Spoken code needs manual correction | A mode or key terms for spoken code | Reproduced with synthetic speech |
 
 ## Deployment checklist
 

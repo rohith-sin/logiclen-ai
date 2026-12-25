@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     sarvam_api_key: SecretStr = SecretStr("")
     sarvam_chat_model: str = "sarvam-105b"
+    sarvam_speech_model: str = "saaras:v4"
     sarvam_timeout_seconds: float = 45
 
 

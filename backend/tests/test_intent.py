@@ -54,6 +54,20 @@ def test_comparison_in_the_students_words_is_kept(partial_output, words, quote, 
     assert run(partial_output, f"{PARTIAL} {quote}").comparison.expression == expression
 
 
+@pytest.mark.parametrize(("end_words", "kept"), [(None, None), ("till n", None), ("i <= n", "i <= n")])
+@pytest.mark.parametrize("label", ["explicit_indexes", "all_except_first"])
+def test_loop_end_needs_the_students_words(partial_output, label, end_words, kept):
+    text = "index 1 nundi loop chestanu, i <= n"
+    # The real model has given both labels for this phrase.
+    partial_output["traversal"] = {"evidence": "index 1 nundi", "elements": label}
+    partial_output["loop_end_words"] = end_words
+    partial_output["loop_start"] = step("index 1 nundi", "i = 1")
+    partial_output["loop_end_condition"] = step("loop chestanu", "i <= n")
+    result = run(partial_output, text)
+    assert result.loop_start.expression == "i = 1"
+    assert result.loop_end_condition.expression == kept
+
+
 def test_wrong_logic_is_not_changed(partial_output):
     text = "max is 0, i from 2, i <= n, a[i] < max, max = i, print a[0], remaining elements anni"
     partial_output.update(

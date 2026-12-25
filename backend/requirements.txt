@@ -1,5 +1,6 @@
 fastapi==0.162.5
 uvicorn==0.54.0
 sarvamai==0.1.52
+av==17.1.0
 pydantic==2.14.4
 pydantic-settings==2.15.0

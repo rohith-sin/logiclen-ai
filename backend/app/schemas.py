@@ -74,6 +74,10 @@ class ModelOutput(Strict):
         description="Exact word or symbol from the explanation meaning greater, smaller, "
         "equal or similar. Words that only mean compare or check do not count: use null."
     )
+    loop_end_words: str | None = Field(
+        description="Exact words or symbols from the explanation saying where the loop "
+        "stops, such as a bound or the end of the array. null if only a start is given."
+    )
     initialisation: Step
     loop_start: Step
     loop_end_condition: Step
@@ -117,3 +121,19 @@ class IntentResponse(BaseModel):
     needs_clarification: bool
     model: str
     usage: Usage | None = None
+
+
+SpeechLanguage = Literal["te-IN", "ta-IN", "hi-IN", "en-IN"]
+
+
+class TranscriptResponse(BaseModel):
+    transcript: str = Field(
+        description="Exactly what speech recognition returned. The student must review it "
+        "before it is sent to /api/v1/intent."
+    )
+    language_code: str = Field(description="The main language detected in the speech.")
+    language_probability: float
+    warnings: list[Literal["language_mismatch", "check_carefully"]]
+    duration_seconds: float
+    model: str
+    request_id: str | None = None

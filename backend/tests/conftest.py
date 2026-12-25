@@ -29,6 +29,7 @@ def partial_output():
                 "elements": "all_except_first",
             },
             "condition_words": None,
+            "loop_end_words": None,
             "initialisation": step("First element ni maximum ga consider chesi", "max = a[0]"),
             "loop_start": step(),
             "loop_end_condition": step(),
