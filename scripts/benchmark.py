@@ -17,8 +17,8 @@ import urllib.request
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "frontend" / "src"
-LOGIC = json.loads((SRC / "fixtures" / "example-logic.json").read_text(encoding="utf-8"))
-CODE = (SRC / "content.ts").read_text(encoding="utf-8").split("code: `")[1].split("`")[0]
+EXAMPLE = json.loads((SRC / "fixtures" / "examples.json").read_text(encoding="utf-8"))["largest-element"]
+LOGIC, CODE = EXAMPLE["savedLogic"], EXAMPLE["code"]
 
 
 def request(base: str, path: str, body: dict | None = None) -> tuple[float, int, int]:

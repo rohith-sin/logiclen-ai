@@ -34,3 +34,6 @@ __pycache__/
 *.log
 .DS_Store
 Thumbs.db
+
+# Private planning notes: scores, budgets, drafts and demo scripts
+/private/

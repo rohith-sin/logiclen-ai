@@ -1,4 +1,18 @@
+# Vercel does not read .gitignore when this file exists, so private files are listed here too.
 .env
 .env.*
+**/.env
+**/.env.*
+private
 screenshots
+docs
+.claude
+*.pem
+*.key
+*.log
+*.wav
+*.webm
+*.mp3
+*.ogg
+*.m4a
 backend/tests
