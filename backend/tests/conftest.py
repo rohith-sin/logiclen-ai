@@ -10,6 +10,7 @@ from app.intent import IntentExtractor
 from app.limits import Limits
 from app.main import app, get_extractor
 
+
 @pytest.fixture(autouse=True)
 def fresh_limits(monkeypatch):
     """Each test starts with its own unused request limits."""

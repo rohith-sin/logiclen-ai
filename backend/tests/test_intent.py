@@ -7,7 +7,12 @@ from conftest import PARTIAL, step
 from sarvamai.core.api_error import ApiError
 
 from app.intent import (
-    QUESTIONS, SYSTEM_PROMPT, build_messages, finalise, is_valid_expression, script_of,
+    QUESTIONS,
+    SYSTEM_PROMPT,
+    build_messages,
+    finalise,
+    is_valid_expression,
+    script_of,
 )  # fmt: skip
 from app.problems import PROBLEMS
 from app.schemas import STEP_NAMES, ModelOutput

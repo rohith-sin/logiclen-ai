@@ -7,12 +7,20 @@ same inputs, so a different but correct solution counts as correct.
 from collections.abc import Callable
 from itertools import combinations, islice
 
-from ..execution import CodeError, ExecutionResult, Inputs, Program, prepare, run, run_quickly
+from ..execution import (
+    CodeError,
+    ExecutionResult,
+    Inputs,
+    Program,
+    prepare,
+    run,
+    run_quickly,
+)
 from ..intent import is_valid_step
 from ..problems import Problem
 from ..schemas import Ambiguity, IntendedAlgorithm, StepStatus
-from .divergence import Trace, find_divergence
 from .causes import explain
+from .divergence import Trace, find_divergence
 from .explain import Outcome
 from .inputs import test_inputs
 from .logic import LogicError, assumptions, write_program

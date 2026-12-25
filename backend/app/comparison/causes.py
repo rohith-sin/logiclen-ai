@@ -14,10 +14,8 @@ from .explain import (
     MIN_CASES,
     OWNER,
     SUBJECT,
-
     Explainer,
     Outcome,
-
     _values,
     loop_checks,
 )

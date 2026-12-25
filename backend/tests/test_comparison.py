@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 from test_execution import SKIPS_LAST, largest
 
 from app.comparison import compare, replay
-from app.comparison import engine as comparison_engine
 from app.comparison.inputs import test_inputs as all_inputs
 from app.comparison.logic import write_c, write_program
 from app.comparison.reference import REFERENCES

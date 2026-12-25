@@ -9,10 +9,10 @@ from fastapi.testclient import TestClient
 from test_comparison import PROBLEM, SMALLER, ZERO, logic
 from test_execution import SKIPS_LAST, largest
 
+from app import main
 from app.comparison import compare
 from app.feedback import Speaker, keeps_facts, spoken, write_script
 from app.languages import LANGUAGES
-from app import main
 from app.main import app, get_classifier, get_speaker
 from app.misconceptions import IDEAS, Classifier, suggest
 
