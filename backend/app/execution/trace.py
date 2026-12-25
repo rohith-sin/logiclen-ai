@@ -93,6 +93,7 @@ class Step(BaseModel):
 class ExecutionResult(BaseModel):
     status: Status
     output: str
+    printed_values: list[int] = Field(description="The numbers printed with %d or %i, in order.")
     return_value: int | None = None
     steps: list[Step]
     code_errors: list[CodeProblem] = Field(

@@ -4,7 +4,19 @@ Student code is parsed and interpreted here. It is never compiled or run nativel
 and nothing in this package uses a language model.
 """
 
-from .engine import execute
-from .trace import ExecutionResult
+from .checker import Program
+from .engine import Inputs, execute, prepare, run, run_quickly
+from .source import CodeError
+from .trace import CodeProblem, ExecutionResult
 
-__all__ = ["ExecutionResult", "execute"]
+__all__ = [
+    "CodeError",
+    "CodeProblem",
+    "ExecutionResult",
+    "Inputs",
+    "Program",
+    "execute",
+    "prepare",
+    "run",
+    "run_quickly",
+]

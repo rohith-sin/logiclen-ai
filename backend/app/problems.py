@@ -28,6 +28,7 @@ class Problem(BaseModel):
     statement: str
     variables: dict[str, str]
     inputs: list[InputSpec]
+    example: dict[str, int | list[int]]
 
     def bind(self, values: dict[str, int | list[int]]) -> dict[str, int | list[int]]:
         """Check a test input and return every variable the code starts with."""
@@ -65,6 +66,7 @@ PROBLEMS: dict[str, Problem] = {
                 "max": "the variable the student uses to hold the answer so far",
             },
             inputs=[InputSpec(name="a", kind="array", length_name="n")],
+            example={"a": [3, 5, 2, 9]},
         )
     ]
 }

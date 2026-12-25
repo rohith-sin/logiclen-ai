@@ -8,12 +8,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from sarvamai import SarvamAI
 
 from .audio import MAX_BYTES, demuxer_for, prepare_audio
+from .comparison import ComparisonReport, compare
 from .config import get_settings
 from .errors import ServiceError
 from .execution import ExecutionResult, execute
 from .intent import IntentExtractor
 from .problems import PROBLEMS, Problem
 from .schemas import (
+    CompareRequest,
     ExecuteRequest,
     IntentRequest,
     IntentResponse,
@@ -24,7 +26,7 @@ from .transcription import Transcriber
 
 STATIC = Path(__file__).parent / "static"
 
-app = FastAPI(title="LogicLens AI", version="0.3.0")
+app = FastAPI(title="LogicLens AI", version="0.4.0")
 app.add_middleware(GZipMiddleware, minimum_size=2000)  # traces are long and repetitive
 
 
@@ -81,6 +83,13 @@ def find_problem(problem_id: str) -> Problem:
     if problem is None:
         raise ServiceError(404, "Unknown problem_id.", "unknown_problem")
     return problem
+
+
+def bind_input(problem: Problem, values: dict) -> dict:
+    try:
+        return problem.bind(values)
+    except ValueError as error:
+        raise ServiceError(422, str(error), "invalid_input") from error
 
 
 @app.get("/health")
@@ -140,11 +149,19 @@ def execute_code(body: ExecuteRequest) -> ExecutionResult:
 
     Mistakes in the student's code are results, so they are returned with status 200.
     """
-    try:
-        inputs = find_problem(body.problem_id).bind(body.input)
-    except ValueError as error:
-        raise ServiceError(422, str(error), "invalid_input") from error
-    return execute(body.code, inputs)
+    return execute(body.code, bind_input(find_problem(body.problem_id), body.input))
+
+
+@app.post("/api/v1/compare")
+def compare_logic(body: CompareRequest) -> ComparisonReport:
+    """Compare the confirmed logic and the code with the verified solution.
+
+    No language model is used. The same request always gives the same report.
+    """
+    problem = find_problem(body.problem_id)
+    if body.input is not None:
+        bind_input(problem, body.input)
+    return compare(problem, body.intended_algorithm, body.code, body.input)
 
 
 @app.get("/voice-test", include_in_schema=False)

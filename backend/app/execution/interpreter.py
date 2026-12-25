@@ -57,7 +57,11 @@ class _Box:
 
 
 class Interpreter:
-    def __init__(self, inputs: dict[str, int | list[int]]):
+    def __init__(self, inputs: dict[str, int | list[int]], tracing: bool = True):
+        # Searching for a counterexample needs many runs but only their results.
+        self.tracing = tracing
+        self.step_count = 0
+        self.work = 0  # steps and loop rounds, a repeatable measure of cost
         self.scopes: list[dict[str, _Box | list]] = [
             {
                 name: list(value) if isinstance(value, list) else _Box(value)
@@ -67,6 +71,7 @@ class Interpreter:
         self.steps: list[Step] = []
         self.loops: list[LoopState] = []
         self.output = ""
+        self.printed: list[int] = []
         self.return_value: int | None = None
         self._clear()
 
@@ -87,11 +92,16 @@ class Interpreter:
                 line=coord.line if coord else None,
                 column=coord.column if coord else None,
             )
+        except RecursionError:
+            status = "limit_exceeded"
+            problem = CodeProblem(code="too_complex", message="This code is nested too deeply.")
+        if problem:
             # Keeps what was read or changed just before the program stopped.
             self._append(problem.line, "error", None, error=problem)
         return ExecutionResult(
             status=status,
             output=self.output,
+            printed_values=self.printed,
             return_value=self.return_value,
             steps=self.steps,
             code_errors=[],
@@ -106,7 +116,7 @@ class Interpreter:
         self.comparisons: list[Comparison] = []
 
     def record(self, node, operation: str, expression: str | None, **extra) -> None:
-        if len(self.steps) >= MAX_STEPS:
+        if self.step_count >= MAX_STEPS:
             raise _Stop(
                 node,
                 "step_limit",
@@ -116,6 +126,11 @@ class Interpreter:
         self._append(node.coord.line if node else None, operation, expression, **extra)
 
     def _append(self, line: int | None, operation: str, expression: str | None, **extra) -> None:
+        self.step_count += 1
+        self.work += 1
+        if not self.tracing:
+            self._clear()
+            return
         visible: dict[str, _Box | list] = {}
         for scope in self.scopes:
             visible.update(scope)
@@ -208,6 +223,9 @@ class Interpreter:
 
     def condition(self, node) -> bool:
         result = self.value(node) != 0
+        if not self.tracing:
+            self.record(node, "condition", None)
+            return result
         text = text_of(node)
         self.record(
             node,
@@ -239,6 +257,7 @@ class Interpreter:
         self.loops.append(state)
         while True:
             state.iteration += 1
+            self.work += 1
             if node.cond and not self.condition(node.cond):
                 break
             if state.iteration > MAX_LOOP_ITERATIONS:
@@ -275,7 +294,9 @@ class Interpreter:
 
     def statement_FuncCall(self, node) -> None:  # the checker allows only printf
         template, *args = node.args.exprs
-        values = iter([self.value(arg) for arg in args])
+        numbers = [self.value(arg) for arg in args]
+        values = iter(numbers)
+        used = sum(1 for m in FORMAT.finditer(parse_string(template.value)) if not m[1])
 
         def fill(match) -> str:
             return "%" if match[1] else f"%{match[2]}d" % next(values)
@@ -287,6 +308,7 @@ class Interpreter:
                 limit=True,
             )
         self.output += text
+        self.printed += numbers[:used]
         self.record(node, "output", text_of(node), output=text)
 
     # Expressions
@@ -335,11 +357,12 @@ class Interpreter:
             "==": left == right,
             "!=": left != right,
         }[op]
-        self.comparisons.append(
-            Comparison(
-                expression=text_of(node), left=left, operator=op, right=right, result=result
+        if self.tracing:
+            self.comparisons.append(
+                Comparison(
+                    expression=text_of(node), left=left, operator=op, right=right, result=result
+                )
             )
-        )
         return int(result)
 
     def value_UnaryOp(self, node) -> int:
@@ -410,7 +433,7 @@ class Interpreter:
     def load(self, node, holder: _Box | list, index: int | None) -> int:
         name = self.name_of(node)
         value = holder.value if index is None else holder[index]
-        if index is not None:
+        if index is not None and self.tracing:
             self.accesses.append(
                 ArrayAccess(array=name, index=index, access="read", value=value)
             )

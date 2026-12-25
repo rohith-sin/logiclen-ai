@@ -19,7 +19,8 @@ Built by [Rohith Singothu](https://github.com/rohith-sin) for the Sarvam AI Year
 | Intended logic from a written explanation (Sarvam 105B) | Working |
 | Voice explanations in Telugu, Tamil, Hindi and English (Saaras) | Working, tested with synthetic speech and one Telugu speaker |
 | Running and tracing the student's C code | Working for a small subset of C |
-| Three-way comparison, counterexamples and visualisation | Planned |
+| Three-way comparison and counterexamples | Working for largest element |
+| Coding workspace and animated visualisation | Planned |
 | Spoken feedback in the student's language | Planned |
 
 The first supported problem is *Largest Element in an Array*.
@@ -75,6 +76,28 @@ The interpreter reports errors that real C often hides: reading outside an array
 
 Every step is recorded with the line, the variables and arrays after it, what changed, the array elements used, the result of each condition and the loop round. Each step is a complete snapshot, so playback can go forwards, backwards or straight to any step.
 
+## How the comparison works
+
+The three versions are run by the same interpreter on the same inputs, over 550 for the first problem. The verdict depends on what they do, not on how they look, so a different but correct solution counts as correct.
+
+| Logic described | Code | Verdict |
+| --- | --- | --- |
+| Right | Right | `correct` |
+| Wrong | Does what was described | `conceptual` |
+| Right | Wrong | `implementation` |
+| Wrong | Wrong in another way | `both` |
+| Wrong | Right | `explanation_differs` |
+| Has missing or unclear steps | Any | `unclear_explanation` |
+| Any | Cannot run | `code_cannot_run` |
+
+For each mistake the report gives:
+
+- the simplest input found that shows it, such as `[1, 2]`
+- the first point where two versions part, such as "Your code never checks a[1]", with the step and line in both traces
+- for conceptual mistakes, which steps of the logic need another look
+
+No language model takes part in the verdict, and the same request always gives the same report. If the logic is unclear, the student is asked first and nothing about the answer is revealed.
+
 ## Setup
 
 You need Python 3.10 or later and a [Sarvam API key](https://docs.sarvam.ai/api/getting-started/quickstart).
@@ -108,6 +131,8 @@ Open <http://127.0.0.1:8000/docs> to try the API in a browser.
 | --- | --- | --- |
 | `POST` | `/api/v1/transcriptions` | Transcribe a recording for review |
 | `POST` | `/api/v1/intent` | Convert a confirmed explanation into the intended algorithm |
+| `POST` | `/api/v1/execute` | Run C code and return its trace |
+| `POST` | `/api/v1/compare` | Compare confirmed logic and code with the verified solution |
 | `GET` | `/api/v1/problems` | List the supported problems |
 | `GET` | `/health` | Health check |
 
@@ -145,6 +170,20 @@ The output is `5`, because this loop skips the last element. One step of the tra
 ```
 
 `status` is `completed`, `code_error`, `runtime_error` or `limit_exceeded`. All four are returned with HTTP 200, because a mistake in the student's code is a result.
+
+Compare confirmed logic with code. Send the `intended_algorithm` from `/api/v1/intent`, and `confirmed: true` once the student has agreed with it:
+
+```json
+{
+  "problem_id": "largest-element",
+  "intended_algorithm": {"...": "..."},
+  "confirmed": true,
+  "code": "int max = a[0]; ...",
+  "input": {"a": [3, 5, 2, 9]}
+}
+```
+
+`input` is optional. The report includes `verdict`, `findings` and `runs`, which holds all three traces on one input.
 
 Failed requests have a readable `detail` and a stable `code`, such as `no_speech`, `unclear_speech`, `too_long` or `unsupported_format`.
 
@@ -196,5 +235,7 @@ The spoken tests use synthetic speech made with Bulbul. They show that the pipel
 - Recordings are limited to 30 seconds.
 - Only algorithms with a single loop fit the current format for intended logic.
 - C support is limited to the list above. Pointers, `scanf`, `do`-`while`, `switch`, `?:`, other types and your own functions are not supported.
+- The comparison supports one problem so far. "Correct" means right on every input tried, not a mathematical proof.
+- Only printed numbers are compared, so code that also prints other numbers, such as the array size, is marked as different.
 - The interpreter has been checked against Python versions of the algorithms, not yet against a real C compiler.
 - Model output can vary. When the service is unsure, it asks the student instead of guessing.

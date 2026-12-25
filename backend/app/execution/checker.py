@@ -49,6 +49,8 @@ _UNSUPPORTED = {
 @dataclass
 class Program:
     body: c_ast.Compound
+    # The last value the code prints, such as "max". null if it prints no value.
+    answer: str | None
 
 
 def _place(node) -> tuple[int | None, int | None]:
@@ -109,7 +111,7 @@ def parse_program(code: str, inputs: dict[str, bool]) -> Program:
     body = checker.check(tree)
     if checker.problems:
         raise CodeError(checker.problems[:MAX_PROBLEMS])
-    return Program(body)
+    return Program(body, checker.answer)
 
 
 @dataclass
@@ -129,6 +131,7 @@ class _Checker:
         self.constants = constants
         self.scopes: list[dict[str, bool]] = [dict(inputs)]
         self.loops = 0
+        self.answer: str | None = None
         self.problems: list[CodeProblem] = []
 
     def problem(self, node, message: str, code: str = "unsupported") -> _Effects:
@@ -259,6 +262,8 @@ class _Checker:
                 node, f"printf needs {needed} values but has {len(args) - 1}.", "invalid_code"
             )
         self.unordered(node, [self.expression(arg) for arg in args[1:]])
+        if needed and not self.problems:
+            self.answer = text_of(args[needed])
 
     # Declarations
 

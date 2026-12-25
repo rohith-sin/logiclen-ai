@@ -181,7 +181,7 @@ All 40 points are for work already in the public repository. No language points 
 - **Sarvam products:** Sarvam 105B, Saaras
 - **Live link and demo video:** leave empty for now
 
-> LogicLens AI helps programming students see whether a wrong program comes from a wrong idea or a wrong implementation. The first two parts work for "largest element in an array". Saaras turns a spoken explanation into a transcript that the student checks, and Sarvam 105B turns the confirmed text into structured intended logic. It is tested with synthetic Telugu, Tamil, Hindi and English speech so far. It keeps the student's mistakes, quotes their own words for each step and asks about anything they left out. A restricted interpreter now also runs the student's C code and records every step, without correcting it. Next: comparing the three versions to find where they part.
+> LogicLens AI helps programming students see whether a wrong program comes from a wrong idea or a wrong implementation. The first two parts work for "largest element in an array". Saaras turns a spoken explanation into a transcript that the student checks, and Sarvam 105B turns the confirmed text into structured intended logic. It is tested with synthetic Telugu, Tamil, Hindi and English speech so far. It keeps the student's mistakes, quotes their own words for each step and asks about anything they left out. A restricted interpreter now also runs the student's C code and records every step, without correcting it. A deterministic engine then compares the two with a verified solution, says whether the mistake is in the thinking or the code, and finds the smallest input that shows it. Next: the coding workspace.
 
 ### Leaderboard update log
 

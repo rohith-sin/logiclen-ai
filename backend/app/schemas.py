@@ -89,7 +89,7 @@ class ModelOutput(Strict):
 
 class Ambiguity(BaseModel):
     step: StepName
-    reason: Literal["not_specified", "multiple_readings", "unverified_quote"]
+    reason: Literal["not_specified", "multiple_readings", "unverified_quote", "cannot_run"]
     question: str
     readings: list[str] = []
 
@@ -135,6 +135,18 @@ class ExecuteRequest(BaseModel):
     input: dict[str, StrictInt | list[StrictInt]] = Field(
         description="The test input by variable name. Array lengths are filled in.",
         examples=[{"a": [3, 5, 2, 9]}],
+    )
+
+
+class CompareRequest(ExecuteRequest):
+    intended_algorithm: IntendedAlgorithm
+    confirmed: Literal[True] = Field(
+        description="The student has reviewed the intended logic and agrees with it."
+    )
+    input: dict[str, StrictInt | list[StrictInt]] | None = Field(
+        default=None,
+        description="An input to try first. Without it, the simplest input that shows a "
+        "mistake is used.",
     )
 
 

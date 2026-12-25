@@ -37,13 +37,24 @@ Pushed as `c28a9f8`.
 - [ ] Check the interpreter against a real C compiler
 - [x] Review and approval
 
-## Phase 4: Three-way comparison and counterexamples (not started)
+## Phase 4: Three-way comparison and counterexamples (approved)
 
-- [ ] Verified reference algorithm for Largest Element, kept away from the extraction prompt
-- [ ] Turn the confirmed intended logic into steps that can run
-- [ ] Compare the three traces and find the first divergence
-- [ ] Find a small counterexample input
-- [ ] Classify: conceptual, implementation, both, or unclear explanation
+- [x] Verified reference algorithm for Largest Element, kept away from the extraction prompt
+- [x] Run the confirmed intended logic without correcting it
+- [x] Verdict: correct, conceptual, implementation, both, explanation differs, unclear, or cannot run
+- [x] Simplest counterexample for each mistake
+- [x] First divergence, with the step and line in both traces
+- [x] Point to the steps of the logic that need review
+- [x] `POST /api/v1/compare`, with student confirmation required
+- [x] Real Sarvam test from explanation to verdict
+- [x] Review and approval
+
+## Phase 5: Frontend foundation and coding workspace (not started)
+
+- [ ] React, TypeScript, Vite and Tailwind project with the design colours and fonts
+- [ ] Workspace: problem, voice or typed explanation, transcript review, logic confirmation, Monaco editor
+- [ ] Report view with verdict, counterexample and first difference
+- [ ] Clear states for loading, errors and unclear explanations
 
 ## Later
 
