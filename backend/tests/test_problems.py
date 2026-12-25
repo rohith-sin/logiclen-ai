@@ -8,6 +8,7 @@ from conftest import FakeSarvam
 from fastapi.testclient import TestClient
 from problem_cases import CODE, RIGHT, WRONG_CODE, WRONG_THINKING, logic, problem
 
+from app import intent_steps
 from app.comparison import compare, replay
 from app.comparison.inputs import test_inputs as all_inputs
 from app.comparison.logic import write_c, write_program
@@ -347,6 +348,44 @@ def test_an_operator_without_words_for_it_is_not_believed():
 def test_words_that_were_never_said_are_asked_about():
     logic_read, _ = read(linear(not_found=found("return minus one at the end", "print(-1)")))
     assert [(q.step, q.reason) for q in logic_read.ambiguities] == [("not_found", "unverified_quote")]
+
+
+@pytest.mark.parametrize("name", ["linear-search", "binary-search"])
+def test_printing_a_variable_does_not_say_what_it_holds(name):
+    spec = problem(name)
+    assert intent_steps._only_a_name(spec, "not_found", "print(pos)")
+    for said in ("print(-1)", "print(n)", "print(target)", "pos = -1", "else print(-1)"):
+        assert not intent_steps._only_a_name(spec, "not_found", said)
+
+
+def test_words_under_the_wrong_step_are_moved_and_not_changed():
+    text = "Pos starts at zero. I visit every element. If it is equal to target, pos is i. I stop there."
+    mixed = linear(
+        loop_start=found("Pos starts at zero", "pos = 0"),
+        loop_end_condition=found("visit every element", "i = 0, i < n", "every element"),
+        comparison=found("it is equal to target", "a[i] == target", "equal"),
+        update=found("pos is i", "pos = i"),
+        not_found=GONE,
+    )
+    logic_read, fake = read(mixed, text=text)
+    assert (len(fake.calls), logic_read.ambiguities) == (1, [])
+    assert (logic_read.not_found.evidence, logic_read.not_found.expression) == ("Pos starts at zero", "pos = 0")
+    assert (logic_read.loop_start.expression, logic_read.loop_end_condition.expression) == ("i = 0", "i < n")
+    # Without words about the value, it stays a question.
+    silent = {**mixed, "loop_start": GONE}
+    logic_read, _ = read(silent, text=text)
+    assert [q.step for q in logic_read.ambiguities] == ["not_found"]
+
+
+def test_a_vague_answer_is_asked_again_and_then_becomes_a_question():
+    text = "Pos starts at minus one. " + SAID.replace("print -1", "print pos")
+    vague = linear(not_found=found("After the loop I print pos", "print(pos)"))
+    clear = linear(not_found=found("Pos starts at minus one", "pos = -1"))
+    logic_read, fake = read(vague, clear, text=text)
+    assert (len(fake.calls), logic_read.not_found.expression) == (2, "pos = -1")
+    logic_read, fake = read(vague, vague, vague, text=text)
+    assert [q.step for q in logic_read.ambiguities] == ["not_found"]
+    assert logic_read.not_found.expression is None
 
 
 def test_two_meanings_become_a_question():

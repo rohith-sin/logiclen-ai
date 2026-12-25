@@ -345,6 +345,8 @@ class IntentExtractor:
                 output = contract.model_validate_json(
                     choice.message.content or ""
                 )
+                if not first:
+                    intent_steps.put_in_place(output, problem)
                 _check_expressions(output, problem, last_try=attempt == attempts - 1)
             except ValueError as error:  # includes pydantic.ValidationError
                 logger.warning(

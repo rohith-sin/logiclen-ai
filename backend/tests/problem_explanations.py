@@ -4,6 +4,18 @@ None marks a step the student did not specify. Mistakes are deliberate and must 
 """
 
 EXPLANATIONS: dict[str, tuple[str, str, dict[str, str | None]]] = {
+    "a value given in words before the loop": (
+        "linear-search",
+        "Pos ni minus one ga pettukunta. Index zero nunchi last element varaku chusta. Element "
+        "target ki equal aithe, pos lo aa index pettukoni loop aapestha. Chivariki pos print chesta.",
+        {"comparison": "a[i]==target", "update": "pos=i", "after_match": "stop", "not_found": "pos=-1"},
+    ),
+    "a wrong value given in words before the loop": (
+        "linear-search",
+        "Pos starts at zero. I look at every element from the first to the last. If the element "
+        "equals the target, I put its index in pos and stop. At the end I print pos.",
+        {"comparison": "a[i]==target", "update": "pos=i", "after_match": "stop", "not_found": "pos=0"},
+    ),
     "linear, telugu english": (
         "linear-search",
         "Index 0 nundi i < n varaku prathi element ni target tho compare chestanu. a[i] target ki "

@@ -179,11 +179,46 @@ def _said(words: str, source: str, clean) -> bool:
 _OPERATOR = re.compile(r"[<>]|[=!]=")
 
 
+def put_in_place(output: BaseModel, problem: Problem) -> None:
+    """Move words the model quoted under the wrong step. Nothing is added or changed."""
+    if problem.shape != "find":
+        return
+    start, end, absent = output.loop_start, output.loop_end_condition, output.not_found
+    stored = re.match(r"(\w+)\s*=(?!=)", (output.update.expression or "").strip())
+    first = re.match(r"(\w+)\s*=(?!=)", (start.expression or "").strip())
+    if stored and first and stored[1] == first[1] and absent.status is StepStatus.missing:
+        # "pos starts at 0" is about the answer, not about where the loop begins.
+        output.not_found = Step(
+            evidence=start.evidence, status=start.status, expression=start.expression
+        )
+        start = output.loop_start = Step(
+            evidence=None, status=StepStatus.missing, expression=None
+        )
+    both = re.fullmatch(r"(i\s*=\s*[^=,;<>]+)[,;]\s*(i\s*[<>!]=?.+)", (end.expression or "").strip())
+    if both:
+        end.expression = both[2]
+        if start.status is StepStatus.missing:
+            output.loop_start = Step(
+                evidence=end.evidence, status=end.status, expression=both[1].strip()
+            )
+
+
+def _only_a_name(problem: Problem, step: str, expression: str) -> bool:
+    """Whether "never found" was answered with "print(pos)", which does not say what pos holds."""
+    if step != "not_found" or problem.shape not in ("find", "halving"):
+        return False
+    printed = re.fullmatch(r"(?:else\s+)?print\(\s*([A-Za-z_]\w*)\s*\)", expression)
+    known = {name for spec in problem.inputs for name in (spec.name, spec.length_name)}
+    return bool(printed) and printed[1] not in known
+
+
 def contradicts_itself(output: BaseModel, problem: Problem, source: str, clean) -> bool:
     """True if a step is said to be there, but its words or its expression are not given."""
     for spec in problem.steps:
         step = getattr(output, spec.name)
         if step.status is not StepStatus.missing and step.evidence and not step.expression:
+            return True
+        if _only_a_name(problem, spec.name, (step.expression or "").strip().rstrip(";")):
             return True
         if spec.kind == "condition" and step.status is not StepStatus.missing:
             quote = clean(step.evidence or "")
@@ -225,6 +260,7 @@ def finalise(output: BaseModel, problem: Problem, source: str, clean) -> Intende
         expression = own_part(spec.name, expression) or ""
         quote = clean(found.evidence or "")
         missing = found.status is StepStatus.missing or not expression
+        missing = missing or _only_a_name(problem, spec.name, expression)
         if spec.kind == "condition" and not missing:
             # Without words for the relation, an operator would be the model's own guess.
             words = clean(found.deciding_words or "")

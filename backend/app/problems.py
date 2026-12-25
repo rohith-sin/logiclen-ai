@@ -119,7 +119,8 @@ _NOT_FOUND = _step(
     "not_found", "If it is never found",
     "What do you print if the target is not there, and when exactly do you print it?", "action",
     'what is printed when the target is not in the array, as "print(...)". If the answer variable '
-    'starts with a value before the loop, that value is it: "pos starts as 5" is "pos = 5"',
+    'starts with a value before the loop, that value is it: "pos starts as 5" is "pos = 5". '
+    'Quote the words that give the value, not the words that print the variable at the end',
 )  # fmt: skip
 
 PROBLEMS: dict[str, Problem] = {
