@@ -186,7 +186,7 @@ cd frontend && npm test && npm run build
 ## Known limits
 
 - Real speech has been tried by only one person, in Telugu. Other speakers, accents and noisy rooms are untested.
-- Spoken code such as "a of i" can be misheard, so students check the transcript.
+- Spoken code such as "a of i" can be misheard as "if i". LogicLens asks which one was said and changes nothing by itself.
 - Translations keep every number and expression, but native speakers have not checked the wording. The English report is always shown.
 - C support covers `int`, one-dimensional arrays, `if`, `for`, `while` and `printf`. Pointers, `scanf`, `do`-`while`, `switch`, `?:`, other types and your own functions are not supported.
 - "Passed" means right on every tested input, not a mathematical proof.

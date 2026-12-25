@@ -21,13 +21,15 @@ npm run build
 
 | Suite | What it checks | Result |
 | --- | --- | --- |
-| Backend | 622 tests: reading explanations, C interpreter, comparison, causes, playback, voice, speech, limits, damaged input | Passed. 6 skipped: they need GCC or a real Postgres |
-| Frontend | 66 tests: whole journeys, playback, input, progress, XP, achievements, failures | Passed |
+| Backend | 629 tests: reading explanations, C interpreter, comparison, causes, playback, voice, speech, limits, damaged input | Passed. 6 more are skipped here, because they need GCC or a real Postgres. GitHub Actions runs them |
+| Frontend | 74 tests: whole journeys, misheard expressions, playback, input, progress, XP, achievements, failures | Passed |
 | Types and build | TypeScript and the production build | Passed |
 | Live | 76 tests against the real Sarvam API | See below |
-| GitHub Actions | Backend on Python 3.12, GCC comparison, Postgres counters, frontend | Has not run yet. It starts with the next push |
+| GitHub Actions | Backend on Python 3.12, GCC comparison, Postgres counters, frontend | Passed for `aeae75d`, with nothing skipped |
 
-A skipped test is not a passed test. The GCC comparison is written, but has never run.
+A skipped test is not a passed test.
+
+The GCC comparison runs 232 trusted programs on 7 inputs each: 1,624 runs with the same output and the same kind of error. Its first two runs failed because of the test program itself: memory that was not freed, and `if (v + v)`, which GCC shortens before it checks for overflow. The interpreter was not changed.
 
 ### How problems are tested
 
@@ -43,10 +45,11 @@ A skipped test is not a passed test. The GCC comparison is written, but has neve
 | --- | --- | --- |
 | Reading explanations, largest element (16) | 25 Dec | Passed |
 | Reading explanations, newer problems (13) | 25 Dec, after the latest change | Passed |
-| Voice, five kinds of speech (6) | 25 Dec | Passed |
+| Voice (6), and seven newer languages spoken (7) | 25 Dec, after the key terms changed | Passed |
 | Seven newer languages: typed, spoken, spoken feedback (21) | 25 Dec | Passed |
-| From explanation to verdict (5) | Phase 7, not repeated since | Passed then |
-| Prism, and feedback in four languages (15) | Phase 7, not repeated since | Passed then |
+| From explanation to verdict (5) | 25 Dec | Passed |
+| Prism (7) | 25 Dec | Passed |
+| Spoken feedback in four languages, heard again (8) | Phase 7, not repeated since | Passed then |
 
 Model answers vary, so a live test can fail once and pass the next time. Two early failures were real and led to fixes: a deciding word translated into English, and a quote written in another script.
 
@@ -60,7 +63,7 @@ Model answers vary, so a live test can fail once and pass the next time. Two ear
 | Synthetic speech tested | Bulbul spoke an explanation, Saaras transcribed it and Sarvam 105B read it. The spoken feedback was transcribed again to check that code and numbers survived |
 | Native speaker reviewed | A person who speaks the language judged it |
 
-Synthetic speech is cleaner than real speech. No accuracy figure for real speakers is claimed. The only real speaker so far is Rohith, in Telugu: two recordings were heard correctly and one was rejected, cause unknown.
+Synthetic speech is cleaner than real speech. No accuracy figure for real speakers is claimed. The only real speaker so far is Rohith, in Telugu: two recordings were heard correctly and one was rejected. The recording and the reason were not kept, so the cause cannot be known. The server now logs the reason, size and length of a refused recording, and nothing that was said.
 
 Telugu, Tamil, Hindi and English were tested with more explanations than the other seven, which have one of each kind.
 
@@ -72,7 +75,19 @@ Checked in Chromium with real requests:
 - An own explanation in Telugu and English, a mistake, the fix, and the change in the dashboard
 - No overflow or cut text on any page at 1920x1080, 1440x900, 1366x768, 768x1024 and 375x812
 
-Not checked: Safari, Firefox, a real phone, and screen readers.
+Checked with automatic browsers, on the real interface and comparison, with saved answers in place of Sarvam:
+
+| Browser | Checked |
+| --- | --- |
+| Firefox 1366x768 | Every page, and all five problems from example to report |
+| WebKit, the engine of Safari, as an iPhone 13 | The same |
+| Chromium as a Pixel 7, and at 320 px wide | Home, workspace, two reports |
+
+No page errors, no overflow, and no WCAG A or AA problem found by axe. The whole example can be reached and played with the keyboard alone. An automatic check finds only some accessibility problems.
+
+In Chromium, a silent microphone and a synthetic Telugu recording went through the real recorder, the server and Saaras.
+
+Not checked: real Safari, a real phone, recording in Firefox or Safari, and screen readers.
 
 ## Failures
 
@@ -87,7 +102,7 @@ Not checked: Safari, Firefox, a real phone, and screen readers.
 | Repeated clicks, refreshing or leaving in the middle | Frontend tests |
 | Browser storage damaged or blocked | Frontend tests |
 
-Microphone errors have messages but no automatic test.
+Microphone errors have messages but no automatic test. A microphone that gives no sound is pointed out after 3 seconds of recording.
 
 ## Speed
 

@@ -74,31 +74,104 @@ Set these in Vercel under Settings, Environment Variables, for Preview and Produ
 | `DAILY_BUDGET_RUPEES` | No | `60` to start with |
 | `TRUSTED_PROXIES` | No | `1` |
 
-## Account setup
+## Step-by-step setup
 
-### Supabase
+Do the parts in order. Parts A, B and C need your accounts, so only Rohith can do them. Nothing is public until part F. Commands are for PowerShell, from the `logicLen-ai` folder.
 
-1. Sign up at <https://supabase.com/dashboard> and stay on the Free plan.
-2. Create a project named `logiclens-ai`. Choose **South Asia (Mumbai)** as the region. If it is not offered, choose Singapore. Let it generate the database password and save it in a password manager.
-3. Open **SQL Editor**, paste all of [`supabase/usage.sql`](supabase/usage.sql) and run it. It should finish without errors.
-4. Run `select public.take_usage('[{"period":"test","name":"budget","amount":1,"cap":1}]');` twice. The first answer must be `NULL` and the second `budget`.
-5. Open **Settings, API Keys** and create a secret key. Copy it and the project URL to your local `.env` as `SUPABASE_SECRET_KEY` and `SUPABASE_URL`. Do not use the keys that begin with `eyJ`.
-6. Restart the local backend. <http://127.0.0.1:8000/health> must show `"usage_kept_in": "database"`.
+Never paste a key into a chat, a screenshot, a commit or the video.
 
-### Vercel
+### A. Supabase (about 10 minutes)
 
-1. Sign up at <https://vercel.com/signup> with GitHub and choose the **Hobby** plan. It needs no payment card for this project.
-2. **Stop there.** Do not import the repository. The first deployment of a new project goes to its public address.
+1. Sign up at <https://supabase.com/dashboard> and stay on the **Free** plan.
+2. Choose **New project**. Name: `logiclens-ai`. Region: **South Asia (Mumbai)**, or Singapore if Mumbai is not offered. Let it generate the database password and save it in a password manager.
+3. When the project is ready, open **SQL Editor**. Copy the whole file and paste it there:
 
-## Deploying, after approval
+   ```powershell
+   Get-Content supabase\usage.sql -Raw | Set-Clipboard
+   ```
 
-1. Sign in on this computer: `npx vercel login`.
-2. Create an empty project without deploying: `npx vercel project add logiclens-ai`, then `npx vercel link`.
-3. In the project's **Settings, Deployment Protection**, turn on Vercel Authentication for **All Deployments**. The site is then private even at its public address. If the option is missing, stop and decide again.
-4. Add the environment variables.
-5. Deploy: `npx vercel deploy`.
-6. Do the preview checks below.
-7. To go public, after a second approval: change the protection to **Standard Protection** and run `npx vercel deploy --prod`.
+   Choose **Run**. It should end without an error. Running it again is safe.
+4. Test it. Run this **twice** in the SQL Editor:
+
+   ```sql
+   select public.take_usage('[{"period":"test","name":"budget","amount":1,"cap":1}]');
+   ```
+
+   The first answer must be `NULL` and the second `budget`. If both are `NULL`, stop: the limit does not work.
+5. Open **Settings, API Keys** and create a **secret** key, which starts with `sb_secret_`. Do not use keys that start with `eyJ` or `sb_publishable_`.
+6. Add two lines to `.env` on your computer, with your own values. The address is on the project's **Connect** dialog.
+
+   ```text
+   SUPABASE_URL=https://<project>.supabase.co
+   SUPABASE_SECRET_KEY=sb_secret_...
+   ```
+7. Restart the backend and open <http://127.0.0.1:8000/health>. It must show `"usage_kept_in":"database"`.
+
+### B. Vercel account (about 5 minutes)
+
+1. Sign up at <https://vercel.com/signup> with GitHub and choose **Hobby**. This project needs no payment card.
+2. **Do not import the repository on the website.** The first deployment of a new project goes to its public address.
+
+### C. Create the project, still empty (about 10 minutes)
+
+1. Sign in and create the project:
+
+   ```powershell
+   npx vercel login
+   ```
+
+   ```powershell
+   npx vercel project add logiclens-ai
+   ```
+
+   ```powershell
+   npx vercel link
+   ```
+
+   Choose the existing project `logiclens-ai`. If it asks to connect the Git repository, answer **no**.
+2. On the website, open the project, then **Settings, Deployment Protection**. Turn on **Vercel Authentication** and choose **All Deployments**. Only you can then open the site, even at its public address. If that choice is missing, stop here.
+3. Make a random text for `CRON_SECRET`. This copies it without showing it:
+
+   ```powershell
+   [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N") | Set-Clipboard
+   ```
+4. In **Settings, Environment Variables**, add the six variables from the table above for **Production** and **Preview**. Mark the three secret ones as secret.
+
+### D. Private preview (needs approval)
+
+1. Deploy:
+
+   ```powershell
+   npx vercel deploy
+   ```
+2. Open the address it prints. It must ask you to sign in. Open it again in a private window: it must **not** show LogicLens. If it does, set the protection again before anything else.
+
+### E. Preview checks
+
+Go through the list below. Fix and deploy again until every line is ticked.
+
+### F. Go public (needs a second approval)
+
+1. Check the Sarvam balance and set `DAILY_BUDGET_RUPEES`.
+2. Change the protection to **Standard Protection**, which leaves only the public address open.
+3. Deploy:
+
+   ```powershell
+   npx vercel deploy --prod
+   ```
+4. Open the public address in a private window and on a phone with mobile data. Press **Try example**, then record one explanation.
+5. Add the address to the README and to the leaderboard form.
+
+### Common problems
+
+| What you see | Likely cause |
+| --- | --- |
+| `"usage_kept_in"` is not `"database"` | `SUPABASE_URL` or the key is missing in this environment. Add it and deploy again |
+| `"daily_budget_set": false` | `DAILY_BUDGET_RUPEES` is missing, so paid calls are refused |
+| Every explanation is refused, but running code works | The database did not answer. Check that the Supabase project is not paused |
+| A changed variable has no effect | Variables apply only to new deployments. Deploy again |
+| The microphone does nothing | Open the `https://` address and allow the microphone for this site |
+| The build fails | Copy the message without keys. The site that is already public is not affected |
 
 ## Preview checks
 

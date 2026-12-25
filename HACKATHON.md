@@ -72,7 +72,7 @@ Only the latest stage counts.
 
 - [ ] Finish the language matrix
 - [x] Error, loading and empty states; mobile layout (done early, on 25 December)
-- [ ] README tested from a fresh clone (written on 25 December)
+- [x] README tested from a fresh clone (25 December, on Windows)
 - [ ] Submit Sarvam product feedback
 
 ### Day 5: Tuesday 29 December (ship)
@@ -88,7 +88,7 @@ Only the latest stage counts.
 
 | Date (IST) | Committed and pushed | Main commit | Hash | Estimated points |
 | --- | --- | --- | --- | --- |
-| 25 Dec | [x] | Phases 1 to 5: intent extraction, voice, C interpreter, comparison (`3d679c0`), the coding workspace (`a96e61e`), the three-way visualiser (`05da2e9`), then likely reasons and spoken feedback | `8339cc7` | 5 |
+| 25 Dec | [x] | Phases 1 to 5: intent extraction, voice, C interpreter, comparison (`3d679c0`), the coding workspace (`a96e61e`), the three-way visualiser (`05da2e9`), then likely reasons and spoken feedback, four more problems, eleven languages and progress | `aeae75d` | 5 |
 | 26 Dec | [ ] | | | 0 |
 | 27 Dec | [ ] | | | 0 |
 | 28 Dec | [ ] | | | 0 |
@@ -141,7 +141,7 @@ Record Pass, Fail or N/A.
 
 Every step passes with synthetic speech. *End to end* is ticked only when a person has completed the whole journey in that language in the app. The website itself is in English.
 
-"Synthetic" means speech generated with Bulbul, through the real Saaras and Sarvam 105B APIs. English passed the same test. The only real speaker so far is Rohith, in Telugu on 25 December: two recordings were transcribed and he reported them as heard correctly. A third was rejected with an error, cause not yet known. No other language has had a real speaker.
+"Synthetic" means speech generated with Bulbul, through the real Saaras and Sarvam 105B APIs. English passed the same test. The only real speaker so far is Rohith, in Telugu on 25 December: two recordings were transcribed and he reported them as heard correctly. A third was rejected with an error. Its cause cannot be known, because nothing was kept. No other language has had a real speaker.
 
 **Odia codes:** use `od-IN` for speech to text (REST, Batch), text to speech, voice cloning, translation, transliteration and document digitization. Use `or-IN` for realtime speech to text, Dictate, dubbing and document translation. The wrong code is rejected.
 
@@ -161,7 +161,7 @@ Every step passes with synthetic speech. *End to end* is ticked only when a pers
 | Product feedback | Once | 10 | 0 | 0 |
 | **Total** | | **365** | **60** | **0** |
 
-The 60 points are for work already in the public repository. After the next push the estimate stays 60, because the new work adds no new product or stage.
+The 60 points are for work already in the public repository. The estimate did not change with the push on 25 December, because that work adds no new product or stage.
 
 Languages could add up to 20. The code supports ten Indian languages and passes with synthetic speech. We claim none until a person has completed the journey, or the organisers confirm that this kind of test counts. Telugu is the easiest: Rohith can do it.
 
@@ -185,7 +185,7 @@ Languages could add up to 20. The code supports ten Indian languages and passes 
 - **Sarvam products:** Sarvam 105B, Saaras, Prism, Bulbul, Translate
 - **Live link and demo video:** leave empty for now
 
-Send this only after the next push, because it describes that work:
+The work it describes was pushed on 25 December:
 
 > LogicLens AI shows programming students whether a bug comes from their idea or from their code. They explain an algorithm aloud in their own language, write it in C, and see the exact step where the two part. Saaras turns speech into a transcript that the student corrects. Sarvam 105B turns it into steps, quoting the student's own words, never fixing a mistake, and asking about anything left out. A restricted interpreter then runs a verified solution, the student's logic and their C code on the same inputs. The verdict comes from those runs, not from a language model. The report shows the cause, the line and the simplest failing input, and the three runs play side by side and pause where they part. Prism suggests the wrong idea behind the mistake, and Mayura and Bulbul explain it aloud. It works for five problems: largest element, linear search, second largest, binary search and bubble sort. Ten Indian languages and English are supported, tested with synthetic speech and one real Telugu speaker so far. A mistake memory in the browser shows what keeps going wrong and what to practise next.
 
@@ -292,7 +292,7 @@ Publish each on a day when it is true, with a picture or clip from the app. Noth
 - [ ] Discord `#rules` followed, including any AI disclosure rule
 - [ ] Public repository up to date with all five days of commits
 - [ ] README: problem, features, Sarvam products used, setup steps, live link, demo
-- [ ] Setup steps tested from a fresh clone
+- [x] Setup steps tested from a fresh clone (Windows)
 - [ ] Live link working
 - [ ] Demo video public and showing the product working
 - [ ] Final submission sent before **12 AM IST on 30 December**

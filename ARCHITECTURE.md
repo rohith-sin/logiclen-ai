@@ -64,7 +64,7 @@ Each problem has its own steps. Linear search asks what happens after a match an
 1. The browser records up to 28 seconds. The server accepts up to 30 seconds and 4 MB.
 2. The server checks the recording and converts it to 16 kHz WAV in memory. Recordings are never saved.
 3. Saaras transcribes it, keeping English terms such as "index" in English and the rest in its own script.
-4. The student reads the transcript and fixes any misheard words.
+4. The student reads the transcript and fixes any misheard words. Where "a of i" may have been heard as "if i", the page asks which one was said.
 5. Only the confirmed text goes to intent extraction.
 
 Silence, noise and unclear speech are rejected with a message, so the student is never shown words they did not say.
@@ -76,7 +76,7 @@ Student code is never compiled or run on the machine. It is parsed with pycparse
 - `int` variables and one-dimensional `int` arrays
 - arithmetic, comparison and logical operators, `++`, `--` and assignments such as `+=`
 - `if`, `else`, `for`, `while`, `break`, `continue` and `return`
-- `printf` with `%d` and `%i`
+- `printf` with `%d` and `%i`. A number written as text, such as `printf("-1")`, counts as printed too
 
 Anything else is reported with its line number before the code runs. Mistakes are never fixed: a loop that stops too early stops too early.
 

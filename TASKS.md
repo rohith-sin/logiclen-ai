@@ -18,10 +18,10 @@ Pushed as `c28a9f8`.
 - [x] Minimal recording page at `/voice-test`
 - [x] Fix: a loop end the student never mentioned was being filled in
 - [x] Rohith tests his own Telugu voice: 2 recordings transcribed, reported as heard correctly
-- [ ] Find out why 1 more recording in that test was rejected (422)
+- [x] 1 more recording in that test was rejected (422). The cause cannot be known, because nothing was kept. Refusals now log their reason, and a silent microphone is pointed out while recording
 - [ ] Confirm the extracted logic for real speech, including a deliberate mistake
 - [ ] Test real Tamil, Hindi and English speakers
-- [ ] Test recording in Safari and Firefox
+- [ ] Test recording in Safari and Firefox (the rest of the site works in both engines)
 - [x] Review and approval
 
 ## Phase 3: C execution and tracing (approved)
@@ -103,7 +103,9 @@ Pushed as `c28a9f8`.
 - [x] Vercel configuration, security headers and microphone permission, tried in Chrome against the built site
 - [x] All tests pass on Python 3.12
 - [x] Benchmark script for the preview
-- [ ] GCC comparison passes on GitHub Actions. It is written, and runs after the first push
+- [x] README setup tested from a fresh clone, with and without an API key
+- [x] Fix: `printf("-1")` was not counted as an answer, so right code could be judged wrong
+- [x] GCC comparison passes on GitHub Actions: 1,624 runs
 
 ### Deployment
 
