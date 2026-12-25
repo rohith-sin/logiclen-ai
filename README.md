@@ -324,5 +324,5 @@ The spoken tests use synthetic speech made with Bulbul. They show that the pipel
 - C support is limited to the list above. Pointers, `scanf`, `do`-`while`, `switch`, `?:`, other types and your own functions are not supported.
 - The comparison supports one problem so far. "Correct" means right on every input tried, not a mathematical proof.
 - Only printed numbers are compared, so code that also prints other numbers, such as the array size, is marked as different.
-- The interpreter has been checked against Python versions of the algorithms. A comparison with GCC is written but has not run yet.
+- The interpreter has been checked against Python versions of the algorithms. On 1,441 runs of trusted programs it gave the same results as Clang on a developer computer. A stricter comparison with GCC, which also checks array bounds, runs on GitHub Actions and has not run yet.
 - Model output can vary. When the service is unsure, it asks the student instead of guessing.

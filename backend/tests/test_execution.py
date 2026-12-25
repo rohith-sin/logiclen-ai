@@ -373,9 +373,9 @@ def test_code_mistakes_are_results_not_http_errors():
         ({"a": [1], "n": 9}, "invalid_input"),
         ({"a": [2**31]}, "invalid_input"),
         ({"a": [0] * 31}, "invalid_input"),
-        ({"a": [1.5]}, None),
-        ({"a": ["1"]}, None),
-        ({"a": [True]}, None),
+        ({"a": [1.5]}, "invalid_request"),
+        ({"a": ["1"]}, "invalid_request"),
+        ({"a": [True]}, "invalid_request"),
     ],
 )
 def test_bad_input_is_rejected(values, code):

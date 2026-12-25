@@ -59,7 +59,12 @@ def _place(node) -> tuple[int | None, int | None]:
 
 
 def _parse(text: str):
-    return c_parser.CParser().parse(text, "code")
+    try:
+        return c_parser.CParser().parse(text, "code")
+    except (c_parser.ParseError, RecursionError):
+        raise
+    except Exception as error:  # pycparser trips over some malformed code
+        raise c_parser.ParseError("This code cannot be read.") from error
 
 
 def _syntax_error(code: str, prefix: str, error: Exception) -> CodeProblem:

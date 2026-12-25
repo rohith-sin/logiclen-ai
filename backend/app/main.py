@@ -4,6 +4,7 @@ import math
 from functools import lru_cache
 
 from fastapi import Depends, FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.concurrency import run_in_threadpool
@@ -92,6 +93,20 @@ def handle_service_error(_: Request, error: ServiceError) -> JSONResponse:
         status_code=error.status_code,
         content={"detail": error.message, "code": error.code},
         headers={"Retry-After": str(error.retry_after)} if error.retry_after else None,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+def handle_invalid_request(_: Request, error: RequestValidationError) -> JSONResponse:
+    """Says which part is wrong. What was sent is not repeated."""
+    first = error.errors()[0]
+    place = ".".join(str(part) for part in first["loc"] if part != "body")
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": f"This request is not valid{f' ({place})' if place else ''}: {first['msg']}.",
+            "code": "invalid_request",
+        },
     )
 
 

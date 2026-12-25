@@ -1,7 +1,17 @@
 from enum import Enum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictInt
+
+
+def _is_text(value: str) -> str:
+    """JSON can hold half of a character, which no student types and nothing can store."""
+    if any("\ud800" <= char <= "\udfff" for char in value):
+        raise ValueError("this text has a character that cannot be read")
+    return value
+
+
+Text = Annotated[str, AfterValidator(_is_text)]
 
 
 class Strict(BaseModel):
@@ -28,14 +38,14 @@ STEP_NAMES: tuple[StepName, ...] = StepName.__args__
 class Step(Strict):
     # Field order matters: the model quotes the student before writing code,
     # which keeps the expression tied to what was actually said.
-    evidence: str | None = Field(
+    evidence: Text | None = Field(
         description="Exact words copied from the explanation; null when missing."
     )
     status: StepStatus = Field(
         description="stated: said directly. implied: determined by the student's words. "
         "missing: not said, or too vague to write as an expression."
     )
-    expression: str | None = Field(
+    expression: Text | None = Field(
         description="Literal C-style translation of the evidence; null when missing."
     )
 
@@ -106,7 +116,7 @@ class IntendedAlgorithm(BaseModel):
 
 class IntentRequest(Strict):
     problem_id: str = "largest-element"
-    explanation: str = Field(min_length=3, max_length=2000)
+    explanation: Text = Field(min_length=3, max_length=2000)
 
 
 class Usage(BaseModel):
@@ -127,7 +137,7 @@ class ExecuteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     problem_id: str = "largest-element"
-    code: str = Field(
+    code: Text = Field(
         max_length=5000,
         description="Statements only, or a whole program with main. The input variables "
         "are already declared.",
@@ -158,7 +168,7 @@ SpeechLanguage = Literal["te-IN", "ta-IN", "hi-IN", "en-IN"]
 
 
 class MisconceptionRequest(CompareRequest):
-    explanation: str = Field(min_length=3, max_length=2000)
+    explanation: Text = Field(min_length=3, max_length=2000)
 
 
 class FeedbackRequest(CompareRequest):
