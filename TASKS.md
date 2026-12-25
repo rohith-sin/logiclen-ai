@@ -24,13 +24,26 @@ Pushed as `c28a9f8`.
 - [ ] Test recording in Safari and Firefox
 - [x] Review and approval
 
-## Phase 3: Restricted C execution and tracing (not started)
+## Phase 3: C execution and tracing (approved)
 
-- [ ] Choose the supported C subset for Largest Element
-- [ ] Parse with pycparser and reject everything else with clear messages
-- [ ] Interpret with limits on steps, memory and output
-- [ ] Record a trace: line, variables, array state, comparisons
-- [ ] Report out-of-bounds access and uninitialised variables
+- [x] Parse with pycparser and report all unsupported code before running, with line numbers
+- [x] Interpret `int` variables, arrays, conditions, loops and `printf`
+- [x] Limits on steps, loop rounds, output, code size and input size
+- [x] Report out-of-bounds access, unset variables, division by zero and overflow
+- [x] Record a trace that plays forwards and backwards
+- [x] `POST /api/v1/execute`
+- [x] Test bubble sort, linear search, binary search and second largest against Python on random inputs
+- [x] Fix: a stated comparison was sometimes dropped when Sarvam 105B contradicted itself
+- [ ] Check the interpreter against a real C compiler
+- [x] Review and approval
+
+## Phase 4: Three-way comparison and counterexamples (not started)
+
+- [ ] Verified reference algorithm for Largest Element, kept away from the extraction prompt
+- [ ] Turn the confirmed intended logic into steps that can run
+- [ ] Compare the three traces and find the first divergence
+- [ ] Find a small counterexample input
+- [ ] Classify: conceptual, implementation, both, or unclear explanation
 
 ## Later
 

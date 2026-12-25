@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 
 class Strict(BaseModel):
@@ -121,6 +121,21 @@ class IntentResponse(BaseModel):
     needs_clarification: bool
     model: str
     usage: Usage | None = None
+
+
+class ExecuteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    problem_id: str = "largest-element"
+    code: str = Field(
+        max_length=5000,
+        description="Statements only, or a whole program with main. The input variables "
+        "are already declared.",
+    )
+    input: dict[str, StrictInt | list[StrictInt]] = Field(
+        description="The test input by variable name. Array lengths are filled in.",
+        examples=[{"a": [3, 5, 2, 9]}],
+    )
 
 
 SpeechLanguage = Literal["te-IN", "ta-IN", "hi-IN", "en-IN"]

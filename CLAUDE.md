@@ -34,11 +34,17 @@ From these, identify conceptual mistakes, implementation mistakes, both together
 | Layer | Choice | State |
 | --- | --- | --- |
 | Backend | Python, FastAPI, Pydantic | In use |
-| C execution | pycparser and a restricted interpreter with tracing | Phase 3 |
+| C execution | pycparser and a restricted interpreter with tracing | In use |
 | Comparison | Deterministic engine with counterexamples | Phase 4 |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide React, Monaco Editor, custom SVG animation | Phase 5 |
 | Data | Supabase, with a guest mode for judges | Phase 8 |
 | Hosting | Vercel (frontend), Render (backend) | Phase 9 |
+
+Inside `execution/`, code flows one way: `source.py` (comments, headers) → `checker.py` (parse, reject unsupported code before running) → `interpreter.py` (run and record) → `trace.py` (the format). `expressions.py` holds shared operator rules, and `engine.py` is the entry point: `execute(code, inputs)`.
+
+- Trace steps are full snapshots. Rebuild state from them, not from `changes`.
+- To support more C, add it to the checker and the interpreter together, with tests.
+- To add a problem, add its `inputs` in `problems.py`. The engine needs no change.
 
 Backend modules in `backend/app`:
 
@@ -48,7 +54,8 @@ Backend modules in `backend/app`:
 | `audio.py` | Checks recordings and converts them to 16 kHz WAV, in memory |
 | `transcription.py` | Saaras speech to text |
 | `intent.py` | Sarvam 105B intent extraction, with checks against the student's words |
-| `problems.py` | Problem catalogue and variable names. No reference answers here |
+| `problems.py` | Problem catalogue, variable names and test input format. No reference answers here |
+| `execution/` | Checks and interprets student C code and records the trace. No Sarvam imports |
 | `errors.py` | Maps upstream failures to safe messages |
 | `static/voice-test.html` | Temporary developer page, replaced by the workspace in Phase 5 |
 

@@ -153,6 +153,24 @@ def test_endpoint_returns_structured_intent(api, partial_output):
     assert call["response_format"]["json_schema"]["strict"] is True
 
 
+def test_contradictory_comparison_is_asked_again(api, partial_output):
+    text = PARTIAL + " Whenever it is less than max, replace max."
+    partial_output["comparison"] = step("Whenever it is less than max", "a[i] < max")
+    agreed = {**partial_output, "condition_words": "less than"}
+    client, fake = api(partial_output, agreed)
+    body = client.post("/api/v1/intent", json={"explanation": text}).json()
+    assert body["intended_algorithm"]["comparison"]["expression"] == "a[i] < max"
+    assert len(fake.calls) == 2
+
+
+def test_comparison_that_stays_contradictory_is_not_guessed(api, partial_output):
+    partial_output["comparison"] = step("compare chestha", "a[i] > max")
+    client, fake = api(*[partial_output] * 3)
+    body = client.post("/api/v1/intent", json={"explanation": PARTIAL}).json()
+    assert body["intended_algorithm"]["comparison"]["status"] == "missing"
+    assert len(fake.calls) == 3
+
+
 def test_garbled_output_is_retried(api, partial_output):
     bad = {**partial_output, "update": step("compare chestha", "max = a[json:0]")}
     client, fake = api("not json", bad, partial_output)

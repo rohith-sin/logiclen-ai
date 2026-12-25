@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from sarvamai import SarvamAI
@@ -9,14 +10,22 @@ from sarvamai import SarvamAI
 from .audio import MAX_BYTES, demuxer_for, prepare_audio
 from .config import get_settings
 from .errors import ServiceError
+from .execution import ExecutionResult, execute
 from .intent import IntentExtractor
 from .problems import PROBLEMS, Problem
-from .schemas import IntentRequest, IntentResponse, SpeechLanguage, TranscriptResponse
+from .schemas import (
+    ExecuteRequest,
+    IntentRequest,
+    IntentResponse,
+    SpeechLanguage,
+    TranscriptResponse,
+)
 from .transcription import Transcriber
 
 STATIC = Path(__file__).parent / "static"
 
-app = FastAPI(title="LogicLens AI", version="0.2.0")
+app = FastAPI(title="LogicLens AI", version="0.3.0")
+app.add_middleware(GZipMiddleware, minimum_size=2000)  # traces are long and repetitive
 
 
 @lru_cache
@@ -67,6 +76,13 @@ async def read_audio(request: Request) -> bytes:
     return bytes(data)
 
 
+def find_problem(problem_id: str) -> Problem:
+    problem = PROBLEMS.get(problem_id)
+    if problem is None:
+        raise ServiceError(404, "Unknown problem_id.", "unknown_problem")
+    return problem
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -115,10 +131,20 @@ def extract_intent(
     body: IntentRequest, extractor: IntentExtractor = Depends(get_extractor)
 ) -> IntentResponse:
     """Convert a typed or confirmed spoken explanation into the intended algorithm."""
-    problem = PROBLEMS.get(body.problem_id)
-    if problem is None:
-        raise ServiceError(404, "Unknown problem_id.", "unknown_problem")
-    return extractor.extract(problem, body.explanation)
+    return extractor.extract(find_problem(body.problem_id), body.explanation)
+
+
+@app.post("/api/v1/execute")
+def execute_code(body: ExecuteRequest) -> ExecutionResult:
+    """Run C code in the restricted interpreter and return its trace.
+
+    Mistakes in the student's code are results, so they are returned with status 200.
+    """
+    try:
+        inputs = find_problem(body.problem_id).bind(body.input)
+    except ValueError as error:
+        raise ServiceError(422, str(error), "invalid_input") from error
+    return execute(body.code, inputs)
 
 
 @app.get("/voice-test", include_in_schema=False)

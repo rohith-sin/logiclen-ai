@@ -18,7 +18,7 @@ Built by [Rohith Singothu](https://github.com/rohith-sin) for the Sarvam AI Year
 | --- | --- |
 | Intended logic from a written explanation (Sarvam 105B) | Working |
 | Voice explanations in Telugu, Tamil, Hindi and English (Saaras) | Working, tested with synthetic speech and one Telugu speaker |
-| Running and tracing the student's C code | Planned |
+| Running and tracing the student's C code | Working for a small subset of C |
 | Three-way comparison, counterexamples and visualisation | Planned |
 | Spoken feedback in the student's language | Planned |
 
@@ -59,6 +59,21 @@ Every expression is also checked against a small C-like syntax. Malformed model 
 Silence, noise and unclear speech are rejected with a message, so the student is never shown words they did not say.
 
 To try it, start the server and open <http://127.0.0.1:8000/voice-test>.
+
+## How C code is run
+
+Student code is never compiled or run on the machine. It is parsed with pycparser and run by a small interpreter that supports only the C needed for these problems:
+
+- `int` variables and one-dimensional `int` arrays
+- arithmetic, comparison and logical operators, `++`, `--` and assignments such as `+=`
+- `if`, `else`, `for`, `while`, `break`, `continue` and `return`
+- `printf` with `%d` and `%i`
+
+Anything else is reported with its line number before the code runs. Mistakes are never fixed: a loop that stops too early stops too early.
+
+The interpreter reports errors that real C often hides: reading outside an array, using a variable before it has a value, dividing by zero, and `int` overflow. It stops a program after 5,000 steps, 1,000 rounds of one loop or 2,000 characters of output.
+
+Every step is recorded with the line, the variables and arrays after it, what changed, the array elements used, the result of each condition and the loop round. Each step is a complete snapshot, so playback can go forwards, backwards or straight to any step.
 
 ## Setup
 
@@ -103,7 +118,35 @@ curl -X POST "http://127.0.0.1:8000/api/v1/transcriptions?language=te-IN" \
   -H "Content-Type: audio/webm" --data-binary @recording.webm
 ```
 
-Errors have a readable `detail` and a stable `code`, such as `no_speech`, `unclear_speech`, `too_long` or `unsupported_format`.
+Run C code. The input array and its length are already declared as `a` and `n`:
+
+```json
+{
+  "problem_id": "largest-element",
+  "code": "int max = a[0];\nfor (int i = 1; i < n-1; i++)\n    if (a[i] > max)\n        max = a[i];\nprintf(\"%d\", max);",
+  "input": {"a": [3, 5, 2, 9]}
+}
+```
+
+The output is `5`, because this loop skips the last element. One step of the trace, shortened:
+
+```json
+{
+  "step": 5,
+  "line": 4,
+  "operation": "assign",
+  "expression": "max = a[i]",
+  "variables": {"n": 4, "max": 5, "i": 1},
+  "arrays": {"a": [3, 5, 2, 9]},
+  "changes": [{"name": "max", "index": null, "before": 3, "after": 5}],
+  "active_indices": [{"array": "a", "index": 1, "access": "read", "value": 5}],
+  "loops": [{"line": 2, "kind": "for", "iteration": 1}]
+}
+```
+
+`status` is `completed`, `code_error`, `runtime_error` or `limit_exceeded`. All four are returned with HTTP 200, because a mistake in the student's code is a result.
+
+Failed requests have a readable `detail` and a stable `code`, such as `no_speech`, `unclear_speech`, `too_long` or `unsupported_format`.
 
 Intent request:
 
@@ -151,5 +194,7 @@ The spoken tests use synthetic speech made with Bulbul. They show that the pipel
 - Voice input has been tried by only one real speaker, in Telugu. Other speakers, accents and noisy rooms are untested.
 - Spoken code such as "a of i" can be misheard, so the transcript should be checked.
 - Recordings are limited to 30 seconds.
-- Only algorithms with a single loop fit the current format.
+- Only algorithms with a single loop fit the current format for intended logic.
+- C support is limited to the list above. Pointers, `scanf`, `do`-`while`, `switch`, `?:`, other types and your own functions are not supported.
+- The interpreter has been checked against Python versions of the algorithms, not yet against a real C compiler.
 - Model output can vary. When the service is unsure, it asks the student instead of guessing.

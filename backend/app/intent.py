@@ -209,6 +209,19 @@ def _apply_stated_facts(output: ModelOutput, source: str) -> None:
         output.comparison.status = StepStatus.missing
 
 
+def _contradicts_itself(output: ModelOutput, explanation: str) -> bool:
+    """True if a comparison is called stated, but no words for it are given."""
+    step = output.comparison
+    quote = _normalise(step.evidence or "")
+    return (
+        step.status is StepStatus.stated
+        and not _normalise(output.condition_words or "")
+        and bool(quote)
+        and quote in _normalise(explanation)
+        and not re.search(r"[<>]|[=!]=", quote)
+    )
+
+
 def finalise(output: ModelOutput, explanation: str) -> IntendedAlgorithm:
     """Check the model's answer against the explanation and list open questions.
 
@@ -258,7 +271,8 @@ class IntentExtractor:
 
     def extract(self, problem: Problem, explanation: str) -> IntentResponse:
         messages = build_messages(problem, explanation)
-        for attempt in range(3):
+        attempts = 3
+        for attempt in range(attempts):
             response = self._call(messages)
             choice = response.choices[0]
             try:
@@ -273,6 +287,11 @@ class IntentExtractor:
                     choice.finish_reason,
                     type(error).__name__,
                 )
+                continue
+            if attempt < attempts - 1 and _contradicts_itself(output, explanation):
+                # Ask again. If it never agrees with itself, the comparison is dropped
+                # and the student is asked, rather than guessing.
+                logger.info("Contradictory comparison (attempt %d)", attempt + 1)
                 continue
             algorithm = finalise(output, explanation)
             usage = response.usage
