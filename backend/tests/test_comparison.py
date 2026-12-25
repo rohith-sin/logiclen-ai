@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from test_execution import SKIPS_LAST, largest
@@ -334,3 +337,13 @@ def test_unconfirmed_logic_is_rejected():
 
 def test_steps_cover_every_part_of_the_logic():
     assert set(RIGHT) == set(STEP_NAMES) == set(comparison_engine.LINES)
+
+
+def test_the_saved_example_still_gives_the_example_report():
+    """The website uses this earlier Sarvam answer when Sarvam cannot answer."""
+    folder = Path(__file__).resolve().parents[2] / "frontend" / "src"
+    saved = json.loads((folder / "fixtures" / "example-logic.json").read_text(encoding="utf-8"))
+    code = (folder / "content.ts").read_text(encoding="utf-8").split("code: `")[1].split("`")[0]
+    report = compare(PROBLEM, IntendedAlgorithm.model_validate(saved), code)
+    assert report.verdict == "implementation"
+    assert report.intended_tally.passed == report.intended_tally.tested

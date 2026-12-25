@@ -42,6 +42,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
   const [voice, setVoice] = useState<FeedbackLanguage>("te-IN");
   const [showReport, setShowReport] = useState(false);
   const [demo, setDemo] = useState(false);
+  const [saved, setSaved] = useState(false); // the example uses an earlier answer
   const [analysing, setAnalysing] = useState(false);
   const [analyseError, setAnalyseError] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -66,6 +67,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
   };
   const clearLogic = () => {
     setLogic(null);
+    setSaved(false);
     setConfirmed(false);
     setThinkingError(null);
     clearReport();
@@ -188,7 +190,15 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
     setShowReport(false);
     setHeard(null);
     changeCode(EXAMPLE.code);
-    const found = await read(EXAMPLE.explanation);
+    let found = await read(EXAMPLE.explanation);
+    if (!found && open.current) {
+      // Judges can still see the whole comparison when the Sarvam allowance is used up. It runs
+      // now; only the reading of the explanation is from earlier, and the screen says so.
+      found = EXAMPLE.savedLogic;
+      setThinkingError(null);
+      setLogic(found);
+      setSaved(true);
+    }
     if (found && !found.ambiguities.length && open.current) {
       await wait(1600);
       setConfirmed(true);
@@ -223,7 +233,9 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
     (analysing
       ? "Running your logic and your code on hundreds of inputs…"
       : playing
-        ? "Playing an example student. Everything here is a real run."
+        ? saved
+          ? "Sarvam AI cannot answer now, so the logic is its earlier answer to this example. The comparison runs now."
+          : "Playing an example student. Everything here is a real run."
         : missing.length
           ? `To continue, ${missing.join(" and ")}.`
           : "Ready. LogicLens will run what you meant and what you wrote.");
@@ -265,6 +277,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
           code={code}
           testInput={testInput}
           demo={demo}
+          saved={saved}
           ideas={ideas}
           voice={voice}
           onVoice={setVoice}

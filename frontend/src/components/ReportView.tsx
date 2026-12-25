@@ -37,6 +37,8 @@ interface Props {
   testInput: number[];
   /** Plays the visualiser on its own, for the example. */
   demo: boolean;
+  /** The logic is an earlier answer, because Sarvam AI cannot answer now. */
+  saved: boolean;
   ideas: MistakeIdeas[];
   /** The language of the spoken explanation. */
   voice: FeedbackLanguage;
@@ -96,6 +98,12 @@ export function ReportView(props: Props) {
             >
               {report.summary}
             </h1>
+            {props.saved && (
+              <p className="mt-3 max-w-[62ch] text-warning">
+                Sarvam AI cannot answer now, so this example uses the logic it read earlier. The
+                comparison and the runs are live. Reasons and voice may be missing.
+              </p>
+            )}
             <div className="mt-5 flex flex-wrap gap-3">
               {first && (
                 <button

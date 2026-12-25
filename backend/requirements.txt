@@ -5,3 +5,4 @@ av==17.1.0
 pycparser==3.11
 pydantic==2.14.4
 pydantic-settings==2.15.0
+httpx==0.29.0

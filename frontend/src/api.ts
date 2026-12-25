@@ -41,12 +41,19 @@ const post = <T>(path: string, body: unknown) =>
 
 export const getProblems = () => call<Problem[]>("/problems");
 
-export const transcribe = (audio: Blob, language: string) =>
-  call<Transcript>(`/transcriptions${language ? `?language=${language}` : ""}`, {
+/** The host refuses larger requests before our server can explain why. */
+export const MAX_RECORDING_BYTES = 4 * 1024 * 1024;
+
+export const transcribe = async (audio: Blob, language: string) => {
+  if (audio.size > MAX_RECORDING_BYTES) {
+    throw new ApiError("This recording is over 4 MB. Record a shorter one.");
+  }
+  return call<Transcript>(`/transcriptions${language ? `?language=${language}` : ""}`, {
     method: "POST",
     headers: { "Content-Type": audio.type || "application/octet-stream" },
     body: audio,
   });
+};
 
 export const readLogic = (problem_id: string, explanation: string) =>
   post<{ intended_algorithm: Logic }>("/intent", { problem_id, explanation }).then(

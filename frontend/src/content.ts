@@ -1,4 +1,5 @@
-import type { StepName, Version } from "./types";
+import exampleLogic from "./fixtures/example-logic.json";
+import type { Logic, StepName, Version } from "./types";
 
 /** Each version keeps its name and colour everywhere. */
 export const VERSIONS: Record<Version, { name: string; text: string; rule: string }> = {
@@ -42,6 +43,8 @@ for (int i = 1; i < n-1; i++)
 
 printf("%d", max);
 `,
+  /** What Sarvam 105B really answered for this explanation. Used only when it cannot answer now. */
+  savedLogic: exampleLogic as Logic,
 };
 
 /** Problems planned for LogicLens that cannot be opened yet. */

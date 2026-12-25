@@ -122,7 +122,7 @@ class Speaker:
         self._lock = Lock()
 
     def speak(
-        self, english: str, language: SpeechLanguage, before_call: Callable[[str], None]
+        self, english: str, language: SpeechLanguage, before_call: Callable[[str, int], None]
     ) -> Feedback:
         """The same words are made only once while the server runs, to save credits."""
         if len(english) > MAX_CHARACTERS:
@@ -133,10 +133,11 @@ class Speaker:
                 self._clips.move_to_end(key)
                 return clip
         text = english if language == "en-IN" else self._translate(english, language, before_call)
-        before_call("voice")
+        words = spoken(text)
+        before_call("voice", len(words))
         with sarvam_errors("speech"):
             result = self._client.text_to_speech.convert(
-                text=spoken(text),
+                text=words,
                 language_code=language,
                 model=self._voice_model,
                 speaker=VOICES[language],
@@ -158,9 +159,9 @@ class Speaker:
                 self._clips.popitem(last=False)
         return clip
 
-    def _translate(self, english: str, language: str, before_call: Callable[[str], None]) -> str:
+    def _translate(self, english: str, language: str, before_call: Callable[[str, int], None]) -> str:
         for mode in MODES:
-            before_call("translate")
+            before_call("translate", len(english))
             with sarvam_errors("translation"):
                 result = self._client.text.translate(
                     input=english,

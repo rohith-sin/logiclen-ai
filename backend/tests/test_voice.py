@@ -228,3 +228,36 @@ def test_keyterms_do_not_favour_an_answer():
     words = {word for term in KEYTERMS for word in term.lower().split()}
     assert not words & {"greater", "larger", "bigger", "smaller", "less", "than", "equal"}
     assert {"max", "min"} <= words
+
+
+def test_a_recording_of_exactly_4_mb_is_accepted():
+    """The largest upload that is allowed must work, not only be allowed."""
+    heard = []
+
+    class Client:
+        class speech_to_text:
+            @staticmethod
+            def transcribe(**kwargs):
+                heard.append(kwargs)
+                return reply()
+
+    app.dependency_overrides[get_transcriber] = lambda: Transcriber(Client, "saaras:v4")
+    try:
+        loud = bytes(range(256)) * 64
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as out:
+            out.setnchannels(2)
+            out.setsampwidth(2)
+            out.setframerate(48000)
+            out.writeframes((loud * 256)[: audio.MAX_BYTES - 44])
+        data = buffer.getvalue()
+        assert len(data) == audio.MAX_BYTES < 4_500_000
+        http = TestClient(app)
+        sent = http.post(URL, content=data, headers={"content-type": "audio/wav"})
+        assert sent.status_code == 200, sent.text
+        assert len(heard) == 1
+        over = http.post(URL, content=data + b"x", headers={"content-type": "audio/wav"})
+        assert (over.status_code, over.json()["code"]) == (413, "too_large")
+        assert "4 MB" in over.json()["detail"]
+    finally:
+        app.dependency_overrides.clear()

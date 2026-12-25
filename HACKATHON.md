@@ -54,7 +54,7 @@ Only the latest stage counts.
 - [x] Create a Sarvam API key and store it only in `.env`
 - [x] Get the first real Sarvam API call working in the app
 - [x] Create the public GitHub repository and push
-- [ ] Send the first leaderboard update (earliest update wins ties)
+- [x] Send the first leaderboard update (submitted by Rohith; approval not confirmed)
 - [ ] Read the rules in Discord `#rules`, including any on AI tools and existing code
 
 ### Day 2: Saturday 26 December (Building)
@@ -88,7 +88,7 @@ Only the latest stage counts.
 
 | Date (IST) | Committed and pushed | Main commit | Hash | Estimated points |
 | --- | --- | --- | --- | --- |
-| 25 Dec | [x] | Phases 1 to 5: intent extraction, voice, C interpreter, comparison (`3d679c0`), the coding workspace (`a96e61e`), then the three-way visualiser | `05da2e9` | 5 |
+| 25 Dec | [x] | Phases 1 to 5: intent extraction, voice, C interpreter, comparison (`3d679c0`), the coding workspace (`a96e61e`), the three-way visualiser (`05da2e9`), then likely reasons and spoken feedback | `8339cc7` | 5 |
 | 26 Dec | [ ] | | | 0 |
 | 27 Dec | [ ] | | | 0 |
 | 28 Dec | [ ] | | | 0 |
@@ -128,10 +128,10 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 
 | Language | Code | Text input | Voice input | Response | Voice output | End to end | Tested on |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Hindi | `hi-IN` | Pass (transcript) | Pass (synthetic) | | | [ ] | 25 Dec |
+| Hindi | `hi-IN` | Pass (transcript) | Pass (synthetic) | Pass (code and numbers only) | Pass (checked with Saaras) | [ ] | 25 Dec |
 | Bengali | `bn-IN` | | | | | [ ] | |
-| Tamil | `ta-IN` | Pass (transcript) | Pass (synthetic) | | | [ ] | 25 Dec |
-| Telugu | `te-IN` | Pass (romanised and script) | Pass (synthetic, and one real speaker) | | | [ ] | 25 Dec |
+| Tamil | `ta-IN` | Pass (transcript) | Pass (synthetic) | Pass (code and numbers only) | Pass (checked with Saaras) | [ ] | 25 Dec |
+| Telugu | `te-IN` | Pass (romanised and script) | Pass (synthetic, and one real speaker) | Pass (code and numbers only) | Pass (checked with Saaras) | [ ] | 25 Dec |
 | Kannada | `kn-IN` | | | | | [ ] | |
 | Malayalam | `ml-IN` | | | | | [ ] | |
 | Marathi | `mr-IN` | | | | | [ ] | |
@@ -159,7 +159,7 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 | Product feedback | Once | 10 | 0 | 0 |
 | **Total** | | **365** | **60** | **0** |
 
-All 60 points are for work already in the public repository. No language points are claimed yet, because there is no complete student journey to test.
+All 60 points are for work already in the public repository. No language points are claimed yet, because no real speaker has completed the whole journey, and native speakers have not checked the translated wording.
 
 **Our target is 345:** progress 50, seven Sarvam products 50, streak 40, project score 50, languages 20, live link 10, demo 10, README 5, posts 100 and feedback 10.
 
@@ -175,7 +175,7 @@ All 60 points are for work already in the public repository. No language points 
 | Originality | A fresh idea, or a new take on a known one | –/10 | |
 | Polish | Easy to use, with a clear README and demo | –/10 | |
 
-### First leaderboard update (draft)
+### Leaderboard update text
 
 - **GitHub repo:** https://github.com/rohith-sin/logiclen-ai
 - **Sarvam products:** Sarvam 105B, Saaras, Prism, Bulbul, Translate
@@ -187,7 +187,7 @@ All 60 points are for work already in the public repository. No language points 
 
 | Sent (IST) | What changed | Estimated points | Approved points | Status |
 | --- | --- | --- | --- | --- |
-| | | | | |
+| By 25 Dec, time not recorded | First update | 60 for the repository at `8339cc7` | Not confirmed | Submitted by Rohith, waiting for confirmation |
 
 ## Social media post tracker
 
@@ -224,13 +224,15 @@ Accepted platforms: X, LinkedIn, Instagram, Threads, YouTube, Facebook, Bluesky,
 
 ## Deployment checklist
 
-- [ ] Hosting chosen and app deployed
+- [x] Hosting chosen: Vercel for the website and API, Supabase for usage counts, Render as fallback
+- [ ] App deployed (see `DEPLOYMENT.md`)
 - [ ] API key stored as a server-side environment variable, never sent to the browser
 - [x] Rate limits and input size limits protect the Sarvam credits
+- [x] Daily budget that a restart cannot reset (built and tested locally; the real database is not set up yet)
 - [ ] Link opens in a private window with no login to our accounts
 - [ ] Main feature works on the live link, on desktop and on a phone
 - [ ] Microphone permission works over HTTPS (if voice input is used)
-- [ ] API failures show a helpful message
+- [x] API failures and a used-up allowance show a helpful message (checked locally, repeat on the live link)
 - [ ] Live link added to the README
 
 ## Security checklist

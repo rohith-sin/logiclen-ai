@@ -11,6 +11,7 @@ from test_execution import SKIPS_LAST, largest
 
 from app.comparison import compare
 from app.feedback import Speaker, keeps_facts, spoken, write_script
+from app import main
 from app.main import app, get_classifier, get_speaker
 from app.misconceptions import IDEAS, Classifier, suggest
 
@@ -213,12 +214,27 @@ def test_a_wrong_translation_is_tried_again_and_never_spoken(client):
 def test_the_same_clip_is_paid_for_once(client, fresh_limits):
     fake = Fake()
     http = client(fake)
-    first, again = hear(http), hear(http)
-    assert first.json() == again.json()
+    first = hear(http)
+    spent = dict(fresh_limits._store._used)
+    assert hear(http).json() == first.json()
     assert (len(fake.translated), len(fake.said)) == (1, 1)
-    assert (fresh_limits._spent["translate"], fresh_limits._spent["voice"]) == (1, 1)
+    assert fresh_limits._store._used == spent
     hear(http, "hi-IN")
     assert len(fake.translated) > 1
+
+
+def test_one_comparison_serves_the_report_the_reason_and_the_voice(client, monkeypatch):
+    main._compare.cache_clear()
+    runs = []
+    monkeypatch.setattr(main, "compare", lambda *a: runs.append(a) or compare(*a))
+    http = client(Fake())
+    code = SKIPS_LAST + "\n// a program of its own"
+    assert http.post("/api/v1/compare", json=body(code)).status_code == 200
+    assert [ask(http, code=code).status_code, hear(http, code=code).status_code] == [200, 200]
+    assert len(runs) == 1
+    http.post("/api/v1/compare", json=body(code, input={"a": [4, 9]}))
+    http.post("/api/v1/compare", json=body(code, ZERO))
+    assert len(runs) == 3  # another input or other logic is another comparison
 
 
 def test_each_mistake_can_be_heard(client):
@@ -238,7 +254,7 @@ def test_other_text_and_languages_are_refused(client, more):
 
 
 def test_daily_voice_allowance(client, fresh_limits):
-    fresh_limits._settings.daily_voice_requests = 0
+    fresh_limits._settings.daily_budget_rupees = 0
     fake = Fake()
     assert hear(client(fake), "en-IN").json()["code"] == "daily_limit_reached"
     assert not fake.said

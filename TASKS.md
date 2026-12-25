@@ -90,13 +90,42 @@ Pushed as `c28a9f8`.
 - [ ] Native speakers check Tamil and Hindi
 - [x] Review and approval
 
-## Before public deployment
+## Phase 9: Deployment, testing, documentation and demo (in progress, before Phase 8)
 
-- [ ] Persistent API credit limits. Today the counts are in memory and reset when the server restarts
-- [ ] Differential testing of the restricted interpreter against a real C compiler, using trusted test programs only. Student code is never compiled
-- [ ] Real human voice testing in the workspace, including the open voice items in Phase 2
-- [ ] Set `TRUSTED_PROXIES` and `ALLOWED_ORIGINS` for the host, and check that visitors are told apart
+### Preparation (waiting for review)
 
-## Later
+- [x] Daily budget in rupees, counted in Supabase, taken all or nothing. Tested on a real Postgres with 600 competing requests
+- [x] A restart does not reset the budget. No database or no budget means no paid calls
+- [x] Requests from other websites refused by the server, not only by CORS
+- [x] Each comparison runs once for the report, the reason and the voice
+- [x] 4 MB recording limit, tested at exactly 4 MB and one byte more
+- [x] Try example works when the allowance is used up, and says so
+- [x] Vercel configuration, security headers and microphone permission, tried in Chrome against the built site
+- [x] All tests pass on Python 3.12
+- [x] Benchmark script for the preview
+- [ ] GCC comparison passes on GitHub Actions. It is written, and runs after the first push
 
-- [ ] Full dashboard, sign-in and achievements
+### Deployment
+
+- [ ] Rohith creates the Supabase and Vercel accounts
+- [ ] Set the daily budget from the real credit balance
+- [ ] Private preview, with every check in `DEPLOYMENT.md`
+- [ ] Real voice from a phone, including the open voice items in Phase 2
+- [ ] Public deployment, after approval
+
+### Documentation and demo
+
+- [ ] README with problem statement, architecture diagram, screenshots, roadmap, live link and video
+- [ ] Updated leaderboard description and a 40 to 60 second demo script
+- [ ] Demo recording
+
+## Phase 8: More problems, languages and memory (planned, after deployment)
+
+- [ ] Second-largest distinct element
+- [ ] Linear search
+- [ ] Binary search
+- [ ] Bubble sort
+- [ ] Additional Indian languages
+- [ ] Mistake memory
+- [ ] Gamification and achievements
+- [ ] Dashboard improvements, with sign-in

@@ -13,7 +13,7 @@ from app.main import app, get_extractor
 @pytest.fixture(autouse=True)
 def fresh_limits(monkeypatch):
     """Each test starts with its own unused request limits."""
-    fresh = Limits(Settings(_env_file=None))
+    fresh = Limits(Settings(_env_file=None, local_mode=True, supabase_url=""))
     monkeypatch.setattr("app.limits.limits", fresh)
     monkeypatch.setattr("app.main.limits", fresh)
     return fresh

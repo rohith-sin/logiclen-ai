@@ -53,7 +53,7 @@ Every expression is also checked against a small C-like syntax. Malformed model 
 
 ## How voice input works
 
-1. The browser records up to 28 seconds. The server accepts up to 30 seconds and 6 MB.
+1. The browser records up to 28 seconds. The server accepts up to 30 seconds and 4 MB.
 2. The server checks the recording and converts it to 16 kHz WAV in memory. Recordings are never saved.
 3. Saaras transcribes it, keeping English terms such as "index" in English and the rest in its own script.
 4. The student reads the transcript and fixes any misheard words.
@@ -180,17 +180,22 @@ These protect the Sarvam credits. All of them can be changed in `.env`.
 
 | Limit | Default |
 | --- | --- |
-| Sarvam 105B calls a day, everyone together | 600 |
-| Saaras calls a day, everyone together | 150 |
-| Prism classifications a day, everyone together | 600 |
-| Translations and spoken clips a day, everyone together | 150 of each |
+| Money for Sarvam a day, everyone together | ₹20 on your own computer; a hosted server must set it |
+| Calls a day by kind, everyone together | 600 to Sarvam 105B, 600 to Prism, 120 recordings, 80 translations, 80 spoken clips |
 | Sarvam 105B calls a minute, everyone together | 40 |
 | Sarvam calls a day, one visitor | 80 |
 | Explanations and recordings a minute, one visitor | 8 |
 | Reasons and spoken explanations a minute, one visitor | 12 |
-| Code runs and comparisons a minute, one visitor | 40 |
+| Code runs and comparisons, one visitor | 40 a minute and 400 a day |
+| Code runs and comparisons a day, everyone together | 3,000 |
 
-Days start at midnight, India time. A model call that is repeated because its answer was unusable counts again. Counts are kept in memory, so they reset when the server restarts, and they cover one server process. Visitors are told apart by address, so people sharing a network share a limit.
+Every paid call reserves its estimated price from the day's budget before it is made. Days start at midnight, India time. A model call that is repeated because its answer was unusable is paid for again.
+
+On a hosted server the counts are kept in a Supabase database, so a restart cannot reset them, and paid calls are refused if the database cannot answer. On your own computer they are kept in memory unless you set up Supabase. The limits per minute for one visitor are kept by each server process. Visitors are told apart by address, so people sharing a network share a limit.
+
+When the budget is used up, **Try example** still runs. It uses an earlier real answer from Sarvam 105B in place of a new one, says so, and compares live.
+
+[DEPLOYMENT.md](DEPLOYMENT.md) explains hosting, the environment variables and what protects the credits.
 
 ## API
 
@@ -204,7 +209,7 @@ Days start at midnight, India time. A model call that is repeated because its an
 | `POST` | `/api/v1/misconceptions` | Suggest which wrong idea may be behind each mistake |
 | `POST` | `/api/v1/feedback` | Explain one mistake aloud in the student's language |
 | `GET` | `/api/v1/problems` | List the supported problems |
-| `GET` | `/health` | Health check |
+| `GET` | `/api/v1/health` | What is set up, without any values |
 
 Send a recording as the raw request body, with its content type. `language` is optional (`te-IN`, `ta-IN`, `hi-IN` or `en-IN`) and adds a warning if another language is heard:
 
@@ -257,7 +262,7 @@ Compare confirmed logic with code. Send the `intended_algorithm` from `/api/v1/i
 
 `/api/v1/replay` takes the same body, but `input` is required. It returns `runs` (the three traces), `frames` (for each moment, the step every version is at) and `splits` (where a version goes wrong on this input, and why). It answers 409 if the logic is unclear or the code cannot run.
 
-`/api/v1/misconceptions` and `/api/v1/feedback` take the same body. The first also needs the `explanation`; the second needs `kind` (`conceptual` or `implementation`) and `language`, and returns the text and the audio as base64. Both run the comparison again, so they cannot be used to classify or speak any other text.
+`/api/v1/misconceptions` and `/api/v1/feedback` take the same body. The first also needs the `explanation`; the second needs `kind` (`conceptual` or `implementation`) and `language`, and returns the text and the audio as base64. Both use the server's own comparison, so they cannot be used to classify or speak any other text.
 
 Failed requests have a readable `detail` and a stable `code`, such as `no_speech`, `unclear_speech`, `too_long` or `unsupported_format`. Limited requests return 429 or 503 with a `Retry-After` header.
 
@@ -293,6 +298,8 @@ pytest -m live    # calls the real Sarvam API and uses a few credits
 
 Run `npm test` from `frontend` to test the workspace.
 
+GitHub Actions runs the tests on Python 3.12 for every push, without an API key. It also compares the interpreter with GCC on trusted programs, and runs the usage counters on a real Postgres. Student code is never compiled.
+
 The live tests cover written English, romanised Telugu-English and Telugu script, and spoken Telugu, Telugu-English, Tamil-English, Hindi-English and English. Several explanations contain deliberate mistakes that must be kept.
 
 The spoken tests use synthetic speech made with Bulbul. They show that the pipeline works, not how accurate it is for real students.
@@ -317,5 +324,5 @@ The spoken tests use synthetic speech made with Bulbul. They show that the pipel
 - C support is limited to the list above. Pointers, `scanf`, `do`-`while`, `switch`, `?:`, other types and your own functions are not supported.
 - The comparison supports one problem so far. "Correct" means right on every input tried, not a mathematical proof.
 - Only printed numbers are compared, so code that also prints other numbers, such as the array size, is marked as different.
-- The interpreter has been checked against Python versions of the algorithms, not yet against a real C compiler.
+- The interpreter has been checked against Python versions of the algorithms. A comparison with GCC is written but has not run yet.
 - Model output can vary. When the service is unsure, it asks the student instead of guessing.

@@ -38,7 +38,7 @@ From these, identify conceptual mistakes, implementation mistakes, both together
 | Comparison | Deterministic engine with counterexamples | In use |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide React, Monaco Editor, custom SVG animation | In use |
 | Data | Supabase, with a guest mode for judges | Phase 8 |
-| Hosting | Vercel (frontend), Render (backend) | Phase 9 |
+| Hosting | One Vercel project for the website and the API, Supabase for usage counts, Render as fallback. See `DEPLOYMENT.md` | Prepared, not deployed |
 
 Inside `execution/`, code flows one way: `source.py` (comments, headers) → `checker.py` (parse, reject unsupported code before running) → `interpreter.py` (run and record) → `trace.py` (the format). `expressions.py` holds shared operator rules, and `engine.py` is the entry point: `execute(code, inputs)`.
 
@@ -47,6 +47,9 @@ Inside `execution/`, code flows one way: `source.py` (comments, headers) → `ch
 - Prism only suggests a reason. It never changes a verdict or a cause, and it is always labelled as a suggestion with its probability.
 - Spoken text is built from the report. Code stays between backticks until it is spoken, and `keeps_facts` must pass before a translation is used. Never speak or classify text sent by a client.
 - Questions in `IDEAS` must not give the fix.
+- Paid calls fail closed: with no database, no budget or no answer from the database, a hosted server refuses them. Never rely on CORS for protection.
+- `compare_once` in `main.py` shares one report between the routes. Never change the returned report.
+- `tests/c_programs.py` holds trusted programs only. Never compile student code, in tests or anywhere else.
 - To add a problem, add its `inputs` in `problems.py`. The engine needs no change.
 
 Inside `comparison/`: `logic.py` writes the six intent steps as C, `inputs.py` lists test inputs simplest first, `engine.py` decides the verdict from behaviour, `divergence.py` matches traces by array element, `explain.py` states the cause, and `timeline.py` lines up the traces for playback.
@@ -71,13 +74,14 @@ Backend modules in `backend/app`:
 | `misconceptions.py` | The list of wrong ideas, and Prism classification |
 | `feedback.py` | Spoken script from the report, Mayura translation with fact checks, Bulbul speech |
 | `errors.py` | Maps upstream failures to safe messages |
-| `limits.py` | Request limits and the daily Sarvam allowance, in memory. Every paid call must go through `limits.spend` |
+| `limits.py` | Request limits and the daily budget in rupees. Every paid call must go through `limits.spend` before it is made |
+| `usage.py` | Where counts are kept: Supabase, or memory on a developer's computer. The SQL is in `supabase/usage.sql` |
 
 In `frontend/src`: `App.tsx` (hash routes), `Home.tsx` (sidebar shell), `Workspace.tsx` (all workspace state and the example), `api.ts` (all requests), and `components/`.
 
 - Any edit to the explanation or code clears the logic, confirmation or report that depended on it.
 - Answers to our questions are added to the explanation as the student's words only. Never add the question text.
-- "Try example" makes real requests. Never replace it with saved results.
+- "Try example" makes real requests. Only if Sarvam cannot answer does it use `fixtures/example-logic.json`, an earlier real answer, and then the screen must say so. The comparison is always live. A student's own explanation never gets a saved answer.
 - `playback.ts` turns a replay into what each panel shows. The frame number is the only playback state, so every moment looks the same however it was reached. Never invent steps in the interface.
 - `fixtures/replays.json` holds real replays for the interface tests. If `test_replay.py` says it is out of date, delete it and run that test again.
 - Colour tokens are in `index.css`. Do not use other colours.
@@ -123,6 +127,8 @@ Deep charcoal theme, Inter and JetBrains Mono. A dashboard with a sidebar, and a
 7. Bulbul feedback and Prism classification
 8. More problems and languages, mistake memory, gamification
 9. Deployment, testing, documentation and demo
+
+Rohith chose to do phase 9 before phase 8. Phase 8 stays planned: second-largest distinct element, linear search, binary search, bubble sort, more Indian languages, mistake memory, gamification and achievements, and dashboard improvements.
 
 Work on one phase at a time and stop for Rohith's review after each.
 

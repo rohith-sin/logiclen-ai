@@ -13,7 +13,7 @@ import av
 
 from .errors import ServiceError
 
-MAX_BYTES = 6 * 1024 * 1024  # 30 s of uncompressed 48 kHz stereo fits
+MAX_BYTES = 4 * 1024 * 1024  # the host refuses more than 4.5 MB; 30 s of WebM is under 1 MB
 MAX_SECONDS = 30.0  # limit of the Saaras REST API
 MIN_SECONDS = 0.5
 SAMPLE_RATE = 16_000

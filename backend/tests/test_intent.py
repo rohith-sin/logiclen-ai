@@ -218,5 +218,5 @@ def test_bad_requests_never_reach_the_model(api, body, status):
 
 def test_health_and_problem_list(api):
     client, _ = api()
-    assert client.get("/health").json() == {"status": "ok"}
+    assert client.get("/health").json()["status"] == "ok"
     assert client.get("/api/v1/problems").json()[0]["id"] == "largest-element"

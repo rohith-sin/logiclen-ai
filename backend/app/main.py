@@ -1,3 +1,6 @@
+import hmac
+import json
+import math
 from functools import lru_cache
 
 from fastapi import Depends, FastAPI, Request, Response
@@ -14,13 +17,14 @@ from .errors import ServiceError
 from .execution import ExecutionResult, execute
 from .feedback import Feedback, Speaker, write_script
 from .intent import IntentExtractor
-from .limits import limit_feedback, limit_runs, limit_sarvam, limits
+from .limits import limit_feedback, limit_runs, limit_sarvam, limits, refuse_other_sites
 from .misconceptions import IDEAS, Classifier, Misconceptions
 from .problems import PROBLEMS, Problem
 from .schemas import (
     CompareRequest,
     ExecuteRequest,
     FeedbackRequest,
+    IntendedAlgorithm,
     IntentRequest,
     IntentResponse,
     MisconceptionRequest,
@@ -29,10 +33,11 @@ from .schemas import (
     TranscriptResponse,
 )
 from .transcription import Transcriber
+from .usage import StoreUnavailable
 
-app = FastAPI(title="LogicLens AI", version="0.7.0")
+app = FastAPI(title="LogicLens AI", version="0.8.0", dependencies=[Depends(refuse_other_sites)])
 app.add_middleware(GZipMiddleware, minimum_size=2000)  # traces are long and repetitive
-if origins := [o.strip() for o in get_settings().allowed_origins.split(",") if o.strip()]:
+if origins := get_settings().origins:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
@@ -90,19 +95,24 @@ def handle_service_error(_: Request, error: ServiceError) -> JSONResponse:
     )
 
 
+def too_large() -> ServiceError:
+    return ServiceError(413, f"Keep the recording under {MAX_BYTES // 2**20} MB.", "too_large")
+
+
 async def read_audio(request: Request) -> bytes:
     """Read the body into memory, stopping as soon as it is too large.
 
     A multipart upload would be spooled to a temporary file, so the recording is
     sent as the raw request body instead.
     """
+    size = request.headers.get("content-length", "")
+    if size.isdigit() and int(size) > MAX_BYTES:
+        raise too_large()
     data = bytearray()
     async for chunk in request.stream():
         data.extend(chunk)
         if len(data) > MAX_BYTES:
-            raise ServiceError(
-                413, f"Keep the recording under {MAX_BYTES // 2**20} MB.", "too_large"
-            )
+            raise too_large()
     return bytes(data)
 
 
@@ -121,7 +131,29 @@ def bind_input(problem: Problem, values: dict) -> dict:
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
+@app.get("/api/v1/health")
+def health() -> dict[str, str | bool]:
+    """Shows what is set up, without any values. It costs nothing and calls nobody."""
+    settings = get_settings()
+    return {
+        "status": "ok",
+        "sarvam_key_set": bool(settings.sarvam_api_key.get_secret_value()),
+        "daily_budget_set": settings.budget_rupees is not None,
+        "usage_kept_in": limits.kept_in,
+    }
+
+
+@app.get("/api/v1/daily", include_in_schema=False)
+def daily_check(request: Request) -> dict[str, str]:
+    """Called once a day by the host. Forgets old counts and keeps the database awake."""
+    secret = get_settings().cron_secret.get_secret_value()
+    given = request.headers.get("authorization", "")
+    if not secret or not hmac.compare_digest(given.encode(), f"Bearer {secret}".encode()):
+        raise ServiceError(401, "Not allowed.", "not_allowed")
+    try:
+        limits.tidy()
+    except StoreUnavailable as error:
+        raise ServiceError(503, "The usage store did not answer.", "limits_unavailable") from error
     return {"status": "ok"}
 
 
@@ -159,7 +191,8 @@ async def transcribe(
 
     def work() -> TranscriptResponse:
         audio = prepare_audio(data, demuxer)
-        limits.spend(visitor, "speech")  # only audio that is really sent counts
+        # Only audio that is really sent counts.
+        limits.spend(visitor, "speech", math.ceil(audio.duration_seconds))
         return transcriber.transcribe(audio, language)
 
     response.headers["Cache-Control"] = "no-store"
@@ -189,6 +222,30 @@ def execute_code(body: ExecuteRequest) -> ExecutionResult:
     return execute(body.code, bind_input(find_problem(body.problem_id), body.input))
 
 
+@lru_cache(maxsize=32)
+def _compare(problem_id: str, logic: str, code: str, test_input: str) -> ComparisonReport:
+    return compare(
+        PROBLEMS[problem_id],
+        IntendedAlgorithm.model_validate_json(logic),
+        code,
+        json.loads(test_input),
+    )
+
+
+def compare_once(body: CompareRequest) -> ComparisonReport:
+    """The same comparison always gives the same report, so it runs once.
+
+    The report, the likely reason and the spoken explanation all need it. The latest ones stay
+    in memory only. Nobody may change the returned report.
+    """
+    return _compare(
+        body.problem_id,
+        body.intended_algorithm.model_dump_json(),
+        body.code,
+        json.dumps(body.input, sort_keys=True),
+    )
+
+
 @app.post("/api/v1/compare", dependencies=[Depends(limit_runs)])
 def compare_logic(body: CompareRequest) -> ComparisonReport:
     """Compare the confirmed logic and the code with the verified solution.
@@ -198,7 +255,7 @@ def compare_logic(body: CompareRequest) -> ComparisonReport:
     problem = find_problem(body.problem_id)
     if body.input is not None:
         bind_input(problem, body.input)
-    return compare(problem, body.intended_algorithm, body.code, body.input)
+    return compare_once(body)
 
 
 @app.post("/api/v1/replay", dependencies=[Depends(limit_runs)])
@@ -216,8 +273,9 @@ def replay_input(body: ReplayRequest) -> Replay:
 
 
 def find_mistakes(body: CompareRequest) -> ComparisonReport:
-    """The comparison is run again here, so nobody can have other text classified or spoken."""
-    report = compare(find_problem(body.problem_id), body.intended_algorithm, body.code)
+    """The report is made here, so nobody can have other text classified or spoken."""
+    find_problem(body.problem_id)
+    report = compare_once(body)
     if not report.findings:
         raise ServiceError(409, "There is no mistake to explain.", "no_mistake")
     return report
@@ -254,4 +312,4 @@ def speak_feedback(
     idea = IDEAS.get(body.idea)
     code = body.code if body.kind == "implementation" else ""
     script = write_script(finding, code, idea.question if idea else None)
-    return speaker.speak(script, body.language, lambda product: limits.spend(visitor, product))
+    return speaker.speak(script, body.language, lambda *cost: limits.spend(visitor, *cost))

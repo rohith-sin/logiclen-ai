@@ -2,6 +2,7 @@ import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
+import { MAX_RECORDING_BYTES, transcribe } from "./api";
 import { EXAMPLE } from "./content";
 import type { Logic, Report } from "./types";
 
@@ -126,6 +127,35 @@ test("Try example runs the whole flow and opens the report", async () => {
   );
   expect(sent[1]!.body).toMatchObject({ code: EXAMPLE.code, confirmed: true });
 }, 20000);
+
+test("Try example still compares when the Sarvam allowance is used up, and says so", async () => {
+  const usedUp = { detail: "LogicLens has used its Sarvam AI allowance for today.", code: "daily_limit_reached" };
+  for (const path of ["/intent", "/misconceptions", "/feedback"]) {
+    replies[path] = [0, 1].map(() => Response.json(usedUp, { status: 503 }));
+  }
+  replies["/compare"] = [REPORT];
+  await open("#/solve/largest-element/example");
+  expect(await screen.findByRole("heading", { name: REPORT.summary }, { timeout: 15000 })).toBeTruthy();
+  expect(screen.getByText(/this example uses the logic it read earlier/)).toBeTruthy();
+  const compared = sent.find((request) => request.path === "/compare")!;
+  expect(compared.body.intended_algorithm).toEqual(EXAMPLE.savedLogic);
+
+  await userEvent.click(button("Hear it explained"));
+  expect(await screen.findByText(usedUp.detail)).toBeTruthy();
+}, 20000);
+
+test("the saved answer is never used for a student's own explanation", async () => {
+  replies["/intent"] = [Response.json({ detail: "Used up for today." }, { status: 503 })];
+  const user = await open();
+  await explain(user);
+  expect(await screen.findByText("Used up for today.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Yes, this is my logic" })).toBeNull();
+});
+
+test("a recording over 4 MB is stopped before it is sent", async () => {
+  const large = new Blob([new Uint8Array(MAX_RECORDING_BYTES + 1)], { type: "audio/webm" });
+  await expect(transcribe(large, "")).rejects.toThrow("over 4 MB");
+});
 
 test("analysis needs confirmed logic and code, and edits undo both", async () => {
   replies["/intent"] = [{ intended_algorithm: LOGIC }];
