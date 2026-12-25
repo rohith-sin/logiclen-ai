@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from ..execution.trace import Condition, Step
 from .divergence import Trace
-from .report import Divergence, Explanation
+from .report import Area, Divergence, Explanation
 
 SUBJECT = {"expected": "The expected logic", "intended": "Your logic", "code": "Your code"}
 OWNER = {"expected": "the expected logic's", "intended": "your logic's", "code": "your code's"}
@@ -146,7 +146,34 @@ class Explainer:
             scope=self._scope(),
             line=step.line if step else None,
             expression=step.expression if step else None,
+            area=self._area(step),
         )
+
+    def _area(self, step: Step | None) -> Area:
+        """Which part of the algorithm the blamed step belongs to."""
+        trace = self.other
+        error = trace.result.runtime_error
+        if error and error.code in ("index_out_of_bounds", "step_limit"):
+            return "loop"
+        if not step:
+            names = {"not_checked": "loop", "output": "output"}
+            return names.get(self.split.kind, "other")
+        checks = loop_checks(trace)
+        if step.operation in ("break", "continue") or step.step in {s.step for s in checks}:
+            return "loop"
+        if step.operation == "output":
+            return "output"
+        if step.condition:
+            return "comparison"
+        if not step.changes:
+            return "other"
+        ends = set(trace.range_ends() or ())
+        if checks and checks[0].condition:
+            ends |= set(re.findall(r"[A-Za-z_]\w*", checks[0].condition.expression)[:1])
+        in_loop_line = step.line in {s.line for s in checks}
+        if step.changes[0].name in ends and (in_loop_line or not step.loops):
+            return "loop"
+        return "update" if step.loops else "start"
 
     def _scope(self) -> str:
         """On which of the tested inputs the results differed."""

@@ -45,6 +45,9 @@ class Divergence(BaseModel):
     message: str
 
 
+Area = Literal["loop", "start", "comparison", "update", "output", "other"]
+
+
 class Explanation(BaseModel):
     """Why two versions part, from recorded runs only."""
 
@@ -53,6 +56,9 @@ class Explanation(BaseModel):
     scope: str = Field(description="On how many of the tested inputs it happened.")
     line: int | None = Field(description="The line of the version that is wrong.")
     expression: str | None = Field(description="The part of that line that decided it.")
+    area: Area = Field(
+        description="The part of an algorithm that is wrong, so that mistakes can be counted."
+    )
 
 
 class Tally(BaseModel):

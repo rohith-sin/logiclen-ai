@@ -1,12 +1,26 @@
-import { BookOpen, List, Play } from "lucide-react";
-import type { ReactNode } from "react";
+import { BookOpen, BrainCircuit, Check, LayoutDashboard, List, Play, Settings as Cog, Trophy, type LucideIcon } from "lucide-react";
 import { HeroDemo } from "./components/HeroDemo";
 import { Wordmark } from "./components/Logo";
 import { VERSIONS } from "./content";
+import { Achievements } from "./pages/Achievements";
+import { Dashboard } from "./pages/Dashboard";
+import { MistakeMemory } from "./pages/MistakeMemory";
+import { Settings } from "./pages/Settings";
 import { showInput } from "./parseInput";
+import type { Progress } from "./progress";
+import { useProgress } from "./useProgress";
 import type { Problem, Version } from "./types";
 
-export type HomePage = "problems" | "how";
+const PAGES = {
+  "": { name: "Dashboard", icon: LayoutDashboard },
+  problems: { name: "Problems", icon: List },
+  mistakes: { name: "Mistake memory", icon: BrainCircuit },
+  achievements: { name: "Achievements", icon: Trophy },
+  how: { name: "How it works", icon: BookOpen },
+  settings: { name: "Settings", icon: Cog },
+} satisfies Record<string, { name: string; icon: LucideIcon }>;
+export type HomePage = keyof typeof PAGES;
+export const isPage = (page: string): page is HomePage => page in PAGES;
 
 interface Props {
   page: HomePage;
@@ -18,51 +32,58 @@ interface Props {
 const WIDTH = "mx-auto w-full max-w-[80rem] px-5 sm:px-10 2xl:max-w-[88rem]";
 
 export function Home({ page, problems, error, onRetry }: Props) {
+  const progress = useProgress(problems?.length ?? 0);
   return (
     <div className="flex h-full flex-col md:flex-row">
       <nav
         aria-label="Main"
-        className="flex shrink-0 items-center gap-x-2 border-b border-line bg-panel p-3 md:w-60 md:flex-col md:items-stretch md:gap-1 md:border-r md:border-b-0 md:p-4"
+        className="flex shrink-0 items-center gap-x-1 border-b border-line bg-panel p-2 md:w-60 md:flex-col md:items-stretch md:gap-1 md:border-r md:border-b-0 md:p-4"
       >
-        <a href="#/" className="mr-auto rounded-md px-1 py-1 md:mr-0 md:mb-5">
-          <Wordmark />
+        <a href="#/" className="mr-auto rounded-md px-1 py-1 md:mr-0 md:mb-5" aria-label="LogicLens">
+          <Wordmark compact />
         </a>
-        <NavLink href="#/" current={page === "problems"}>
-          <List size={17} aria-hidden /> Problems
-        </NavLink>
-        <NavLink href="#/how" current={page === "how"}>
-          <BookOpen size={17} aria-hidden /> <span className="max-sm:sr-only">How it works</span>
-        </NavLink>
+        {(Object.keys(PAGES) as HomePage[]).map((key) => {
+          const { name, icon: Icon } = PAGES[key];
+          return (
+            <a
+              key={key}
+              href={`#/${key}`}
+              title={name}
+              aria-current={key === page ? "page" : undefined}
+              className={`flex items-center gap-2.5 rounded-md p-2.5 transition-colors md:px-3 md:py-2 ${
+                key === page ? "bg-raised text-ink" : "text-soft hover:text-ink"
+              }`}
+            >
+              <Icon size={17} aria-hidden /> <span className="max-md:sr-only">{name}</span>
+            </a>
+          );
+        })}
         <p className="mt-auto hidden px-3 text-[13px] text-soft md:block">
-          You are a guest. There is nothing to sign up for, and LogicLens does not save your work.
+          You are a guest. There is nothing to sign up for, and your progress stays in this browser.
         </p>
       </nav>
-      <main className="min-h-0 flex-1 overflow-y-auto">
-        {page === "how" ? (
-          <HowItWorks />
-        ) : (
-          <>
-            <Hero />
-            <Library problems={problems} error={error} onRetry={onRetry} />
-            <ThreeWays />
-          </>
-        )}
+      <main key={page} className="min-h-0 flex-1 overflow-y-auto">
+        <Page page={page} progress={progress} problems={problems} error={error} onRetry={onRetry} />
       </main>
     </div>
   );
 }
 
-function NavLink({ href, current, children }: { href: string; current: boolean; children: ReactNode }) {
+function Page({ page, progress, problems, error, onRetry }: Props & { progress: Progress }) {
+  const library = <Library problems={problems} error={error} onRetry={onRetry} solved={progress.solved} />;
+  if (page === "how") return <HowItWorks />;
+  if (page === "problems") return library;
+  if (page === "settings") return <Settings progress={progress} />;
+  if (page === "achievements") return <Achievements progress={progress} />;
+  if (page === "mistakes") return <MistakeMemory progress={progress} problems={problems ?? []} />;
+  // Before the first attempt there is nothing to report, so newcomers see what LogicLens does.
+  if (progress.attempts.length && problems) return <Dashboard progress={progress} problems={problems} />;
   return (
-    <a
-      href={href}
-      aria-current={current ? "page" : undefined}
-      className={`flex items-center gap-2.5 rounded-md px-3 py-2 transition-colors ${
-        current ? "bg-raised text-ink" : "text-soft hover:text-ink"
-      }`}
-    >
-      {children}
-    </a>
+    <>
+      <Hero />
+      {library}
+      <ThreeWays />
+    </>
   );
 }
 
@@ -95,7 +116,7 @@ function Hero() {
   );
 }
 
-function Library({ problems, error, onRetry }: Omit<Props, "page">) {
+function Library({ problems, error, onRetry, solved }: Omit<Props, "page"> & { solved: Set<string> }) {
   return (
     <section aria-labelledby="library-title" className={`${WIDTH} py-10 lg:py-12`}>
       <h2 id="library-title" className="mb-5 text-2xl font-semibold tracking-tight">
@@ -113,7 +134,7 @@ function Library({ problems, error, onRetry }: Omit<Props, "page">) {
       ) : (
         <div className="space-y-4">
           {problems.map((problem) => (
-            <ProblemCard key={problem.id} problem={problem} />
+            <ProblemCard key={problem.id} problem={problem} solved={solved.has(problem.id)} />
           ))}
         </div>
       )}
@@ -127,7 +148,7 @@ const DIFFICULTY = {
   Hard: "border-error/60 text-error",
 };
 
-function ProblemCard({ problem }: { problem: Problem }) {
+function ProblemCard({ problem, solved }: { problem: Problem; solved: boolean }) {
   return (
     <article className="grid items-center gap-x-10 gap-y-5 rounded-lg border border-line bg-panel p-5 transition-colors hover:border-edge sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
       <div>
@@ -140,6 +161,11 @@ function ProblemCard({ problem }: { problem: Problem }) {
               {topic}
             </li>
           ))}
+          {solved && (
+            <li className="flex items-center gap-1 px-1 py-0.5 text-expected">
+              <Check size={14} aria-hidden /> Solved
+            </li>
+          )}
         </ul>
         <h3 className="text-xl font-semibold tracking-tight">{problem.title}</h3>
         <p className="mt-1 max-w-[60ch] text-soft">{problem.statement}</p>
@@ -237,7 +263,8 @@ function HowItWorks() {
       <p className="mt-2 max-w-[68ch]">
         Your recording and explanation are sent to Sarvam AI to be written down and read. LogicLens
         does not store them. Your code is run by LogicLens itself, and the verdict comes from that
-        run, not from an AI guess.
+        run, not from an AI guess. Your progress is a list of results in this browser, and you can
+        clear it at any time.
       </p>
     </article>
   );

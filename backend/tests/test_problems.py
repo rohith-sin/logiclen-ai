@@ -187,6 +187,12 @@ def test_the_same_request_gives_the_same_report():
         assert first == compare(problem(name), logic(name), code)
 
 
+def test_a_sort_in_the_wrong_order_blames_the_comparison():
+    code = CODE["bubble-sort"].replace("a[j] > a[j + 1]", "a[j] < a[j + 1]").replace("a[j] > a[j+1]", "a[j] < a[j+1]")
+    why = compare(problem("bubble-sort"), logic("bubble-sort"), code).findings[0].explanation
+    assert (why.expression, why.area) == ("a[j] < a[j + 1]", "comparison")
+
+
 # Rules of single problems
 
 

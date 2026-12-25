@@ -94,12 +94,16 @@ export interface Moment {
   answer: number | null;
 }
 
+/** The part of an algorithm that is wrong. */
+export type Area = "loop" | "start" | "comparison" | "update" | "output" | "other";
+
 export interface Explanation {
   cause: string;
   example: string;
   scope: string;
   line: number | null;
   expression: string | null;
+  area: Area;
 }
 
 export interface Tally {

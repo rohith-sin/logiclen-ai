@@ -9,6 +9,7 @@ import { ReportView } from "./components/ReportView";
 import { ThinkingPanel, type ThinkingTask } from "./components/ThinkingPanel";
 import { EXAMPLES, isLanguage } from "./content";
 import { showInput } from "./parseInput";
+import { addIdeas, attemptFrom, getChoices, record, setChoices, type Gain } from "./progress";
 import type { CodeProblem, Execution, LanguageCode, Finding, Input, Logic, MistakeIdeas, Problem, Report } from "./types";
 
 const messageOf = (error: unknown) =>
@@ -18,11 +19,13 @@ const hasCode = (code: string) => code.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "").t
 
 interface Props {
   problem: Problem;
+  /** How many problems there are. */
+  problems: number;
   startWithExample: boolean;
   onLeave: () => void;
 }
 
-export function Workspace({ problem, startWithExample, onLeave }: Props) {
+export function Workspace({ problem, problems, startWithExample, onLeave }: Props) {
   const [explanation, setExplanation] = useState("");
   const [heard, setHeard] = useState<{ text: string; note: string } | null>(null);
   const [logic, setLogic] = useState<Logic | null>(null);
@@ -31,7 +34,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
   const [thinkingError, setThinkingError] = useState<string | null>(null);
 
   const [code, setCode] = useState("");
-  const [problems, setProblems] = useState<CodeProblem[]>([]);
+  const [codeProblems, setProblems] = useState<CodeProblem[]>([]);
   const [result, setResult] = useState<Execution | null>(null);
   const [running, setRunning] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -40,7 +43,9 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
 
   const [report, setReport] = useState<Report | null>(null);
   const [ideas, setIdeas] = useState<MistakeIdeas[]>([]);
-  const [voice, setVoice] = useState<LanguageCode>("te-IN");
+  const [voice, setVoice] = useState<LanguageCode>(() => getChoices().hear);
+  const [gain, setGain] = useState<Gain | null>(null);
+  const [counted, setCounted] = useState(true); // the example is not the student's work
   const [showReport, setShowReport] = useState(false);
   const [demo, setDemo] = useState(false);
   const [saved, setSaved] = useState(false); // the example uses an earlier answer
@@ -149,6 +154,8 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
     [problem.id, logic, code, ideas],
   );
 
+  const example = EXAMPLES[problem.id];
+
   const analyse = async (meant: Logic, written: string, said: string, isDemo = false) => {
     clearReport();
     const mine = analysis.current;
@@ -166,12 +173,19 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
         setConfirmed(false);
         setAnalyseError(next.summary);
       } else {
+        const own = said.trim() !== example?.explanation.trim();
+        const attempt = attemptFrom(problem.id, meant, written, next);
+        setCounted(own);
+        setGain(own ? record(attempt, problems) : null);
         setReport(next);
         setShowReport(true);
         if (next.findings.length) {
           // The report is complete without this, so a failure stays silent.
           api.findIdeas(problem.id, meant, written, said).then(
-            (found) => mine === analysis.current && setIdeas(found),
+            (found) => {
+              if (own) addIdeas(attempt.id, found);
+              if (mine === analysis.current) setIdeas(found);
+            },
             () => {},
           );
         }
@@ -182,8 +196,6 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
       setAnalysing(false);
     }
   };
-
-  const example = EXAMPLES[problem.id];
 
   /** The whole real flow for an example student, with pauses so it can be followed. */
   const playExample = async () => {
@@ -285,7 +297,12 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
           saved={saved}
           ideas={ideas}
           voice={voice}
-          onVoice={setVoice}
+          gain={gain}
+          counted={counted}
+          onVoice={(language) => {
+            setVoice(language);
+            setChoices({ hear: language });
+          }}
           onSpeak={speak}
           onReplay={replay}
           onBack={() => {
@@ -330,7 +347,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
             <CodePanel
               problem={problem}
               code={code}
-              problems={problems}
+              problems={codeProblems}
               focus={focus}
               result={result}
               running={running}

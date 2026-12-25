@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, getProblems } from "./api";
-import { Home } from "./Home";
+import { Home, isPage } from "./Home";
 import type { Problem } from "./types";
 import { Workspace } from "./Workspace";
 
@@ -15,7 +15,7 @@ function useHash() {
 }
 
 export function App() {
-  const [page, id, mode] = useHash();
+  const [page = "", id, mode] = useHash();
   const [problems, setProblems] = useState<Problem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,6 +33,7 @@ export function App() {
       <Workspace
         key={problem.id}
         problem={problem}
+        problems={problems!.length}
         startWithExample={mode === "example"}
         onLeave={() => (window.location.hash = "#/")}
       />
@@ -41,5 +42,5 @@ export function App() {
   if (page === "solve" && problems === null && !error) {
     return <p className="p-6 text-soft">Opening the workspace…</p>;
   }
-  return <Home page={page === "how" ? "how" : "problems"} problems={problems} error={error} onRetry={load} />;
+  return <Home page={isPage(page) ? page : ""} problems={problems} error={error} onRetry={load} />;
 }

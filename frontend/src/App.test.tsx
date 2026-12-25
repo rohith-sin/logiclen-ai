@@ -5,6 +5,7 @@ import { App } from "./App";
 import { MAX_RECORDING_BYTES, transcribe } from "./api";
 import { EXAMPLES } from "./content";
 import problems from "./fixtures/problems.json";
+import { clearProgress, getAttempts } from "./progress";
 import type { Logic, Problem, Report } from "./types";
 
 // Monaco needs a real browser. A plain text box stands in for it here.
@@ -54,6 +55,7 @@ const REPORT: Report = {
         scope: "Your code and your logic differed on 141 of the 568 tested inputs.",
         line: 3,
         expression: "i < n - 1",
+        area: "loop",
       },
       divergence: {
         kind: "not_checked",
@@ -82,6 +84,8 @@ let replies: Record<string, unknown[]>;
 let sent: { path: string; body: any }[];
 
 beforeEach(() => {
+  localStorage.clear();
+  clearProgress();
   sent = [];
   replies = { "/problems": [[PROBLEM]] };
   vi.stubGlobal("fetch", async (url: string, options?: RequestInit) => {
@@ -119,6 +123,9 @@ test("Try example runs the whole flow and opens the report", async () => {
     expect(sent.map((request) => request.path)).toEqual(["/intent", "/compare", "/misconceptions", "/replay"]),
   );
   expect(sent[1]!.body).toMatchObject({ code: EXAMPLE.code, confirmed: true });
+  // An example is not the student's own work.
+  expect(screen.getByText(/not added to your progress/)).toBeTruthy();
+  expect(getAttempts()).toEqual([]);
 }, 20000);
 
 test("Try example still compares when the Sarvam allowance is used up, and says so", async () => {
@@ -377,4 +384,59 @@ test("each problem shows its own steps, and an optional one only if it was said"
 
 test("every problem has an example of its own", () => {
   expect(Object.keys(EXAMPLES).sort()).toEqual(problems.map((p) => p.id).sort());
+});
+
+test("an own attempt reaches the dashboard, the mistake memory and the achievements", async () => {
+  replies["/misconceptions"] = [{ mistakes: [{ kind: "implementation", likely: true, suggestions: [IDEA] }] }];
+  const user = await openReport();
+  expect(screen.getByText("+30 XP")).toBeTruthy(); // practised today, and explained correctly
+  await waitFor(() => expect(getAttempts()[0]!.mistakes[0]!.idea).toBe(IDEA.title));
+
+  const go = async (page: string, title: string) => {
+    window.location.hash = `#/${page}`;
+    return screen.findByRole("heading", { level: 1, name: title });
+  };
+  await go("", "Welcome back");
+  expect(screen.getByRole("link", { name: "Try it again" }).getAttribute("href")).toBe("#/solve/largest-element");
+  expect(screen.getByText("Problems solved").nextSibling!.textContent).toContain("0 of 1");
+  expect(screen.getByText("Attempts without a mistake").nextSibling!.textContent).toContain("0 of 1 (0%)");
+  expect(screen.getByText("Loop boundaries")).toBeTruthy();
+
+  await go("mistakes", "Mistake memory");
+  expect(screen.getAllByText(REPORT.findings[0]!.explanation.cause).length).toBeGreaterThan(0);
+  expect(screen.getByText(/Possible reason: where the loop ends/)).toBeTruthy();
+
+  await go("achievements", "Achievements");
+  expect(screen.getByText(/of 6 reached/).textContent).toMatch(/^1 of 6/); // the only problem was explained
+
+  await go("mistakes", "Mistake memory");
+  await user.click(button("Clear my history"));
+  await user.click(button("Keep it"));
+  expect(getAttempts()).toHaveLength(1);
+  await user.click(button("Clear my history"));
+  await user.click(button("Clear everything"));
+  expect(await screen.findByText("Nothing to remember yet")).toBeTruthy();
+  expect(getAttempts()).toEqual([]);
+});
+
+test("chosen languages are remembered", async () => {
+  window.location.hash = "#/settings";
+  const { unmount } = render(<App />);
+  const user = userEvent.setup();
+  await user.selectOptions(await screen.findByLabelText(/You explain in/), "ta-IN");
+  await user.selectOptions(screen.getByLabelText(/Mistakes are explained aloud in/), "kn-IN");
+  unmount();
+  render(<App />);
+  expect((await screen.findByLabelText<HTMLSelectElement>(/You explain in/)).value).toBe("ta-IN");
+  expect(screen.getByLabelText<HTMLSelectElement>(/Mistakes are explained aloud in/).value).toBe("kn-IN");
+});
+
+test("every page opens without any progress", async () => {
+  replies["/problems"] = [problems];
+  render(<App />);
+  for (const [page, title] of [["mistakes", "Mistake memory"], ["achievements", "Achievements"], ["settings", "Settings"]]) {
+    window.location.hash = `#/${page}`;
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
+  }
+  expect(screen.queryByText("Clear my history")).toBeNull();
 });

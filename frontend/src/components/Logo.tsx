@@ -10,10 +10,10 @@ export function Logo({ size = 28 }: { size?: number }) {
   );
 }
 
-export function Wordmark() {
+export function Wordmark({ compact }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5 text-[17px] font-semibold tracking-tight">
-      <Logo /> LogicLens
+      <Logo /> <span className={compact ? "max-sm:sr-only" : ""}>LogicLens</span>
     </span>
   );
 }

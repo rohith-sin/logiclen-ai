@@ -1,6 +1,8 @@
 import { Mic, Square } from "lucide-react";
 import { useState } from "react";
 import { LANGUAGES } from "../content";
+import { getChoices, setChoices } from "../progress";
+import type { LanguageCode } from "../types";
 import { MAX_SECONDS, useRecorder } from "../useRecorder";
 import { Waveform } from "./Waveform";
 
@@ -11,7 +13,7 @@ interface Props {
 }
 
 export function VoiceInput({ disabled, onAudio, onError }: Props) {
-  const [language, setLanguage] = useState("te-IN");
+  const [language, setLanguage] = useState<string>(() => getChoices().speak);
   const { recording, seconds, analyser, start, stop } = useRecorder(
     (audio) => onAudio(audio, language),
     onError,
@@ -41,7 +43,10 @@ export function VoiceInput({ disabled, onAudio, onError }: Props) {
           className="rounded-md border border-line bg-ground px-2 py-2 text-ink"
           value={language}
           disabled={disabled}
-          onChange={(event) => setLanguage(event.target.value)}
+          onChange={(event) => {
+            setLanguage(event.target.value);
+            setChoices({ speak: event.target.value as LanguageCode });
+          }}
         >
           {LANGUAGES.map(({ code, mixed }) => (
             <option key={code} value={code}>

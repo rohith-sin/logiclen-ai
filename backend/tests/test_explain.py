@@ -190,3 +190,27 @@ def test_claims_hold_for_random_code():
             if says.line:
                 assert says.expression in {s.expression for s in result.steps if s.line == says.line}
     assert len(seen) > 8
+
+
+@pytest.mark.parametrize(
+    ("changes", "code", "area"),
+    [
+        ({}, SKIPS_LAST, "loop"),
+        ({}, largest(condition="i <= n"), "loop"),
+        ({}, loop("int i = 2; i < n; i++"), "loop"),
+        ({}, loop("int i = 1; i < n; i += 2"), "loop"),
+        ({}, loop("int i = 1; i < n; i++", "if (a[i] > max) { max = a[i]; break; }"), "loop"),
+        ({}, largest(start="0").replace("i = 1", "i = 0"), "start"),
+        ({}, largest(start="0"), "loop"),  # it is the first element that is never read
+        ({}, largest(check="a[i] < max"), "comparison"),
+        ({}, largest(check="max = a[i]"), "comparison"),
+        ({}, loop("int i = 1; i < n; i++", "if (a[i] > max) max = i;"), "update"),
+        ({}, loop("int i = 1; i < n; i++", end='printf("%d", a[0]);'), "output"),
+        ({**ZERO, "loop_start": "i = 0"}, None, "start"),
+        (SMALLER, None, "comparison"),
+        (TOO_FAR, None, "loop"),
+    ],
+)
+def test_the_area_of_a_mistake(changes, code, area):
+    report = check(logic(**changes), code or largest())
+    assert report.findings[0].explanation.area == area

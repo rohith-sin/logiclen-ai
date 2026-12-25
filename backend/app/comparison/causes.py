@@ -487,6 +487,15 @@ class _Sort(_WithPatterns):
             or self.too_few_rounds()
         )
 
+    def deciding_step(self) -> Step | None:
+        """The comparison of two elements. Printing a sorted array cannot put it in order."""
+        checks = {s.step for s in loop_checks(self.other)}
+        compared = [
+            s for s in self.other.result.steps
+            if s.condition and s.step not in checks and len(s.active_indices) > 1
+        ]  # fmt: skip
+        return compared[0] if compared else super().deciding_step()
+
     def _arrays(self, trace: Trace) -> list[tuple[Step, list[int]]]:
         return [(s, s.arrays.get(trace.array, [])) for s in trace.result.steps]
 

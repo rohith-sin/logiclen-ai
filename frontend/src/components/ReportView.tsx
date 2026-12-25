@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { VERSIONS } from "../content";
 import { findSpan } from "../highlight";
 import { showInput } from "../parseInput";
+import type { Gain } from "../progress";
 import type {
   Feedback,
   LanguageCode,
@@ -22,6 +23,7 @@ import type {
 import type { Focus } from "./CodeEditor";
 import { ArrayRows, type Row } from "./ArrayRows";
 import { Listen, WithCode } from "./Listen";
+import { Earned } from "./ProgressParts";
 import { Threads } from "./Threads";
 import { Visualiser } from "./Visualiser";
 
@@ -46,6 +48,9 @@ interface Props {
   /** The logic is an earlier answer, because Sarvam AI cannot answer now. */
   saved: boolean;
   ideas: MistakeIdeas[];
+  /** What this report earned, if it is new and the student's own. */
+  gain: Gain | null;
+  counted: boolean;
   /** The language of the spoken explanation. */
   voice: LanguageCode;
   onVoice: (language: LanguageCode) => void;
@@ -108,6 +113,14 @@ export function ReportView(props: Props) {
                 Sarvam AI cannot answer now, so this example uses the logic it read earlier. The
                 comparison and the runs are live. Reasons and voice may be missing.
               </p>
+            )}
+            {props.gain && (
+              <div className="mt-3">
+                <Earned gain={props.gain} />
+              </div>
+            )}
+            {!props.counted && !props.saved && (
+              <p className="mt-3 text-soft">This is an example, so it is not added to your progress.</p>
             )}
             <div className="mt-5 flex flex-wrap gap-3">
               {first && (
