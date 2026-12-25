@@ -8,7 +8,7 @@ import { Progress } from "./components/Progress";
 import { ReportView } from "./components/ReportView";
 import { ThinkingPanel, type ThinkingTask } from "./components/ThinkingPanel";
 import { EXAMPLE } from "./content";
-import type { CodeProblem, Execution, Logic, Problem, Report } from "./types";
+import type { CodeProblem, Execution, FeedbackLanguage, Finding, Logic, MistakeIdeas, Problem, Report } from "./types";
 
 const messageOf = (error: unknown) =>
   error instanceof api.ApiError ? error.message : "Something went wrong. Try again.";
@@ -38,6 +38,8 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
   const [focus, setFocus] = useState<Focus | null>(null);
 
   const [report, setReport] = useState<Report | null>(null);
+  const [ideas, setIdeas] = useState<MistakeIdeas[]>([]);
+  const [voice, setVoice] = useState<FeedbackLanguage>("te-IN");
   const [showReport, setShowReport] = useState(false);
   const [demo, setDemo] = useState(false);
   const [analysing, setAnalysing] = useState(false);
@@ -53,8 +55,11 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
     };
   }, []);
 
+  const analysis = useRef(0);
   const clearReport = () => {
+    analysis.current++; // an answer about an older report is ignored
     setReport(null);
+    setIdeas([]);
     setShowReport(false);
     setAnalyseError(null);
     setFocus(null);
@@ -95,8 +100,11 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
     clearLogic();
     setTask("transcribing");
     try {
-      const { transcript, warnings } = await api.transcribe(audio, language);
+      const { transcript, warnings, language_code } = await api.transcribe(audio, language);
       setExplanation(transcript);
+      if (["te-IN", "ta-IN", "hi-IN", "en-IN"].includes(language_code)) {
+        setVoice(language_code as FeedbackLanguage); // reply in the language that was spoken
+      }
       setHeard({
         text: transcript,
         note: warnings.includes("language_mismatch")
@@ -132,8 +140,17 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
     [problem.id, logic, code],
   );
 
-  const analyse = async (meant: Logic, written: string, isDemo = false) => {
+  const speak = useCallback(
+    (kind: Finding["kind"], language: FeedbackLanguage) => {
+      const idea = ideas.find((mistake) => mistake.kind === kind)?.suggestions[0]?.idea ?? null;
+      return api.speak(problem.id, logic!, code, kind, language, idea);
+    },
+    [problem.id, logic, code, ideas],
+  );
+
+  const analyse = async (meant: Logic, written: string, said: string, isDemo = false) => {
     clearReport();
+    const mine = analysis.current;
     setDemo(isDemo);
     setAnalysing(true);
     try {
@@ -150,6 +167,13 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
       } else {
         setReport(next);
         setShowReport(true);
+        if (next.findings.length) {
+          // The report is complete without this, so a failure stays silent.
+          api.findIdeas(problem.id, meant, written, said).then(
+            (found) => mine === analysis.current && setIdeas(found),
+            () => {},
+          );
+        }
       }
     } catch (error) {
       setAnalyseError(messageOf(error));
@@ -169,7 +193,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
       await wait(1600);
       setConfirmed(true);
       await wait(700);
-      if (open.current) await analyse(found, EXAMPLE.code, true);
+      if (open.current) await analyse(found, EXAMPLE.code, EXAMPLE.explanation, true);
     }
     setPlaying(false);
   };
@@ -241,6 +265,10 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
           code={code}
           testInput={testInput}
           demo={demo}
+          ideas={ideas}
+          voice={voice}
+          onVoice={setVoice}
+          onSpeak={speak}
           onReplay={replay}
           onBack={() => {
             setDemo(false);
@@ -306,7 +334,7 @@ export function Workspace({ problem, startWithExample, onLeave }: Props) {
             <button
               className="btn btn-main btn-large py-2.5"
               disabled={!ready || locked || running || task !== null}
-              onClick={() => void analyse(logic!, code)}
+              onClick={() => void analyse(logic!, code, explanation)}
             >
               {analysing ? (
                 <LoaderCircle size={18} className="animate-spin" aria-hidden />

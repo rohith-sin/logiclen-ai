@@ -136,6 +136,31 @@ export interface Replay {
   splits: Split[];
 }
 
+/** Wrong ideas that may be behind a mistake, suggested by Sarvam Prism. */
+export interface MistakeIdeas {
+  kind: Finding["kind"];
+  likely: boolean;
+  suggestions: {
+    idea: string;
+    title: string;
+    thought: string;
+    question: string;
+    probability: number;
+  }[];
+}
+
+export type FeedbackLanguage = "te-IN" | "ta-IN" | "hi-IN" | "en-IN";
+
+export interface Feedback {
+  language: FeedbackLanguage;
+  /** What is said, with code between backticks. */
+  text: string;
+  english: string;
+  voice: string;
+  media_type: string;
+  audio: string;
+}
+
 export type Verdict =
   | "correct"
   | "conceptual"

@@ -77,6 +77,19 @@ Pushed as `c28a9f8`.
 - [x] Reduced motion respected
 - [x] Review and approval
 
+## Phase 7: Spoken feedback and likely reasons (approved, listening checks remaining)
+
+- [x] Prism picks the likely wrong idea from a fixed list, with its probability, and never decides the verdict
+- [x] Unsure answers show two possible reasons, or none
+- [x] Spoken explanation with Bulbul in Telugu, Tamil, Hindi and English, with the words on screen
+- [x] Translation with Mayura, refused if an expression or number changes
+- [x] Only the report's own text can be spoken or classified
+- [x] Daily allowances for Prism, translation and speech
+- [x] Real tests with all three products, and Saaras used to check the speech
+- [ ] Rohith listens to the Telugu explanation
+- [ ] Native speakers check Tamil and Hindi
+- [x] Review and approval
+
 ## Before public deployment
 
 - [ ] Persistent API credit limits. Today the counts are in memory and reset when the server restarts

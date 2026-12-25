@@ -122,7 +122,7 @@ test("Try example runs the whole flow and opens the report", async () => {
   expect(screen.getByText("Your loop stops before the final element.")).toBeTruthy();
   // The visualiser asks for its data just after the report appears.
   await waitFor(() =>
-    expect(sent.map((request) => request.path)).toEqual(["/intent", "/compare", "/replay"]),
+    expect(sent.map((request) => request.path)).toEqual(["/intent", "/compare", "/misconceptions", "/replay"]),
   );
   expect(sent[1]!.body).toMatchObject({ code: EXAMPLE.code, confirmed: true });
 }, 20000);
@@ -253,4 +253,69 @@ test("home opens the ready problem and does not link to the others", async () =>
   expect(screen.getByText("Easy")).toBeTruthy();
   expect(screen.getByText("Bubble sort").closest("a, button")).toBeNull();
   expect(within(screen.getByRole("navigation")).getByText(/You are a guest/)).toBeTruthy();
+});
+
+const CLIP = {
+  language: "te-IN",
+  text: "మీ loop ముందే ఆగిపోతుంది. `i < n - 1` false.",
+  english: "Your loop stops. `i < n - 1` is false.",
+  voice: "kavitha_te_conversation",
+  media_type: "audio/mpeg",
+  audio: "c291bmQ=",
+};
+const IDEA = { idea: "loop_end", title: "Where the loop ends", thought: "They look alike.", question: "What is the last value of `i`?", probability: 0.847 };
+
+async function openReport() {
+  replies["/intent"] = [{ intended_algorithm: LOGIC }];
+  replies["/compare"] = [REPORT];
+  const user = await open();
+  await user.type(await screen.findByLabelText("Your C code"), "int x;");
+  await explain(user);
+  await user.click(await screen.findByRole("button", { name: "Yes, this is my logic" }));
+  await user.click(button("Analyse logic"));
+  await screen.findByRole("heading", { name: REPORT.summary });
+  return user;
+}
+
+test("a likely reason is shown as a suggestion, and the spoken question follows it", async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+  replies["/misconceptions"] = [{ mistakes: [{ kind: "implementation", likely: true, suggestions: [IDEA] }] }];
+  replies["/feedback"] = [CLIP, { ...CLIP, language: "en-IN", text: CLIP.english }];
+  const user = await openReport();
+  const reason = within(await screen.findByRole("region", { name: "Why it may have happened" }));
+  expect(reason.getByText("85% sure")).toBeTruthy();
+  expect(reason.getByText(/did not decide anything else/)).toBeTruthy();
+
+  await user.click(button("Hear it explained"));
+  expect((await screen.findByText(/ఆగిపోతుంది/)).getAttribute("lang")).toBe("te-IN");
+  expect(screen.getByText(/trust the English above/)).toBeTruthy();
+  expect(play).toHaveBeenCalledTimes(1);
+  expect(sent.at(-1)).toMatchObject({
+    path: "/feedback",
+    body: { kind: "implementation", language: "te-IN", idea: "loop_end", confirmed: true },
+  });
+
+  await user.selectOptions(screen.getByLabelText("Language of the spoken explanation"), "en-IN");
+  expect(screen.queryByText(/ఆగిపోతుంది/)).toBeNull(); // not left under the new language
+  await user.click(button("Hear it explained"));
+  await screen.findByText("Spoken by Sarvam AI.");
+  play.mockRestore();
+});
+
+test("the report is complete when Prism and the voice are not available", async () => {
+  replies["/feedback"] = [Response.json({ detail: "The speech service failed. Try again." }, { status: 502 })];
+  const user = await openReport();
+  expect(screen.queryByRole("region", { name: "Why it may have happened" })).toBeNull();
+  await user.click(button("Hear it explained"));
+  expect(await screen.findByText("The speech service failed. Try again.")).toBeTruthy();
+  expect(screen.getByText("Your loop stops before the final element.")).toBeTruthy();
+});
+
+test("an unsure answer is shown as two possible reasons", async () => {
+  replies["/misconceptions"] = [
+    { mistakes: [{ kind: "implementation", likely: false, suggestions: [{ ...IDEA, probability: 0.6 }, { ...IDEA, idea: "slip", title: "Perhaps only a slip", probability: 0.3 }] }] },
+  ];
+  await openReport();
+  expect(await screen.findByRole("heading", { name: "Two possible reasons" })).toBeTruthy();
+  expect(screen.getByText("Perhaps only a slip")).toBeTruthy();
 });

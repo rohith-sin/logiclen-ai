@@ -44,6 +44,9 @@ Inside `execution/`, code flows one way: `source.py` (comments, headers) → `ch
 
 - Trace steps are full snapshots. Rebuild state from them, not from `changes`.
 - To support more C, add it to the checker and the interpreter together, with tests.
+- Prism only suggests a reason. It never changes a verdict or a cause, and it is always labelled as a suggestion with its probability.
+- Spoken text is built from the report. Code stays between backticks until it is spoken, and `keeps_facts` must pass before a translation is used. Never speak or classify text sent by a client.
+- Questions in `IDEAS` must not give the fix.
 - To add a problem, add its `inputs` in `problems.py`. The engine needs no change.
 
 Inside `comparison/`: `logic.py` writes the six intent steps as C, `inputs.py` lists test inputs simplest first, `engine.py` decides the verdict from behaviour, `divergence.py` matches traces by array element, `explain.py` states the cause, and `timeline.py` lines up the traces for playback.
@@ -65,6 +68,8 @@ Backend modules in `backend/app`:
 | `problems.py` | Problem catalogue, variable names and test input format. No reference answers here |
 | `execution/` | Checks and interprets student C code and records the trace. No Sarvam imports |
 | `comparison/` | Runs all three versions, decides the verdict, finds counterexamples. Holds the reference solutions |
+| `misconceptions.py` | The list of wrong ideas, and Prism classification |
+| `feedback.py` | Spoken script from the report, Mayura translation with fact checks, Bulbul speech |
 | `errors.py` | Maps upstream failures to safe messages |
 | `limits.py` | Request limits and the daily Sarvam allowance, in memory. Every paid call must go through `limits.spend` |
 
@@ -81,9 +86,9 @@ In `frontend/src`: `App.tsx` (hash routes), `Home.tsx` (sidebar shell), `Workspa
 
 1. Sarvam 105B: intent extraction (done)
 2. Saaras: voice input (done)
-3. Bulbul: spoken debugging feedback
-4. Prism: misconception classification
-5. Translate: multilingual explanations
+3. Bulbul: spoken debugging feedback (done)
+4. Prism: misconception classification (done)
+5. Translate: multilingual explanations (done for spoken feedback)
 6. Document AI: read programming questions from documents
 7. Token Factory embeddings: find similar past mistakes
 

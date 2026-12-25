@@ -12,21 +12,25 @@ from .comparison import ComparisonReport, NotReady, Replay, compare, replay
 from .config import get_settings
 from .errors import ServiceError
 from .execution import ExecutionResult, execute
+from .feedback import Feedback, Speaker, write_script
 from .intent import IntentExtractor
-from .limits import limit_runs, limit_sarvam, limits
+from .limits import limit_feedback, limit_runs, limit_sarvam, limits
+from .misconceptions import IDEAS, Classifier, Misconceptions
 from .problems import PROBLEMS, Problem
 from .schemas import (
     CompareRequest,
     ExecuteRequest,
+    FeedbackRequest,
     IntentRequest,
     IntentResponse,
+    MisconceptionRequest,
     ReplayRequest,
     SpeechLanguage,
     TranscriptResponse,
 )
 from .transcription import Transcriber
 
-app = FastAPI(title="LogicLens AI", version="0.6.0")
+app = FastAPI(title="LogicLens AI", version="0.7.0")
 app.add_middleware(GZipMiddleware, minimum_size=2000)  # traces are long and repetitive
 if origins := [o.strip() for o in get_settings().allowed_origins.split(",") if o.strip()]:
     app.add_middleware(
@@ -58,6 +62,22 @@ def get_transcriber() -> Transcriber:
     settings = get_settings()
     return Transcriber(
         get_client(), settings.sarvam_speech_model, settings.sarvam_timeout_seconds
+    )
+
+
+def get_classifier() -> Classifier:
+    return Classifier(get_client(), get_settings().sarvam_decision_model)
+
+
+@lru_cache
+def get_speaker() -> Speaker:
+    """One speaker for the whole server, because it remembers what it has said."""
+    settings = get_settings()
+    return Speaker(
+        get_client(),
+        settings.sarvam_translate_model,
+        settings.sarvam_voice_model,
+        settings.sarvam_timeout_seconds,
     )
 
 
@@ -193,3 +213,45 @@ def replay_input(body: ReplayRequest) -> Replay:
         return replay(problem, body.intended_algorithm, body.code, body.input)
     except NotReady as error:
         raise ServiceError(409, error.report.summary, "not_ready") from error
+
+
+def find_mistakes(body: CompareRequest) -> ComparisonReport:
+    """The comparison is run again here, so nobody can have other text classified or spoken."""
+    report = compare(find_problem(body.problem_id), body.intended_algorithm, body.code)
+    if not report.findings:
+        raise ServiceError(409, "There is no mistake to explain.", "no_mistake")
+    return report
+
+
+@app.post("/api/v1/misconceptions")
+def suggest_misconceptions(
+    body: MisconceptionRequest,
+    visitor: str = Depends(limit_feedback),
+    classifier: Classifier = Depends(get_classifier),
+) -> Misconceptions:
+    """Suggest which wrong idea may be behind each mistake. The verdict is already decided."""
+    report = find_mistakes(body)
+    limits.spend(visitor, "decision")
+    return classifier.classify(
+        find_problem(body.problem_id).statement,
+        body.explanation,
+        body.intended_algorithm,
+        body.code,
+        report.findings,
+    )
+
+
+@app.post("/api/v1/feedback")
+def speak_feedback(
+    body: FeedbackRequest,
+    visitor: str = Depends(limit_feedback),
+    speaker: Speaker = Depends(get_speaker),
+) -> Feedback:
+    """Explain one mistake aloud in the student's language."""
+    finding = next((f for f in find_mistakes(body).findings if f.kind == body.kind), None)
+    if finding is None:
+        raise ServiceError(409, "There is no such mistake to explain.", "no_mistake")
+    idea = IDEAS.get(body.idea)
+    code = body.code if body.kind == "implementation" else ""
+    script = write_script(finding, code, idea.question if idea else None)
+    return speaker.speak(script, body.language, lambda product: limits.spend(visitor, product))

@@ -157,6 +157,20 @@ class ReplayRequest(CompareRequest):
 SpeechLanguage = Literal["te-IN", "ta-IN", "hi-IN", "en-IN"]
 
 
+class MisconceptionRequest(CompareRequest):
+    explanation: str = Field(min_length=3, max_length=2000)
+
+
+class FeedbackRequest(CompareRequest):
+    kind: Literal["conceptual", "implementation"] = Field(
+        description="Which mistake of the report to explain."
+    )
+    language: SpeechLanguage
+    idea: str | None = Field(
+        default=None, max_length=40, description="An idea from /misconceptions, to ask about."
+    )
+
+
 class TranscriptResponse(BaseModel):
     transcript: str = Field(
         description="Exactly what speech recognition returned. The student must review it "

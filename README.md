@@ -22,7 +22,8 @@ Built by [Rohith Singothu](https://github.com/rohith-sin) for the Sarvam AI Year
 | Three-way comparison and counterexamples | Working for largest element |
 | Coding workspace with voice, editor and report | Working for largest element |
 | Animated side-by-side execution | Working for largest element |
-| Spoken feedback in the student's language | Planned |
+| Likely reason behind a mistake (Prism) | Working for largest element |
+| Spoken feedback in Telugu, Tamil, Hindi and English (Translate, Bulbul) | Working, checked with speech recognition, not yet by native speakers |
 
 The first supported problem is *Largest Element in an Array*.
 
@@ -118,6 +119,24 @@ The report plays the three runs side by side: the expected logic, the student's 
 
 Keys, while the player has focus: Space plays or pauses, the left and right arrows move one step, Home restarts, D jumps to the difference and F opens full screen. The system setting for reduced motion is respected.
 
+## Why it happened, and hearing it explained
+
+The comparison shows what went wrong. Two more steps help the student understand it. Neither can change the verdict.
+
+**A likely reason.** Sarvam Prism reads the student's explanation, confirmed logic and code, and picks from ten common wrong ideas, such as counting positions from 1. It returns a calibrated probability for each:
+
+| Prism's best answer | What the student sees |
+| --- | --- |
+| 75% or more | One reason, marked as a suggestion |
+| 40% to 75% | Up to two possible reasons |
+| Under 40% | Nothing |
+
+Each reason ends with a question that leads the student back to the mistake without giving the fix. One of the ten is "perhaps only a slip", because not every mistake comes from a wrong idea.
+
+**A spoken explanation.** The words come from the report, not from a language model. Mayura translates them and Bulbul speaks them, with the text on screen. Conditions such as `i < n - 1` stay as code during translation, and the server checks that every expression and number came back unchanged. If not, it tries once more, and then refuses to speak it. The speech is synthetic.
+
+The same clip is made only once while the server runs, and kept in memory.
+
 ## Setup
 
 You need Python 3.10 or later and a [Sarvam API key](https://docs.sarvam.ai/api/getting-started/quickstart).
@@ -163,9 +182,12 @@ These protect the Sarvam credits. All of them can be changed in `.env`.
 | --- | --- |
 | Sarvam 105B calls a day, everyone together | 600 |
 | Saaras calls a day, everyone together | 150 |
+| Prism classifications a day, everyone together | 600 |
+| Translations and spoken clips a day, everyone together | 150 of each |
 | Sarvam 105B calls a minute, everyone together | 40 |
 | Sarvam calls a day, one visitor | 80 |
 | Explanations and recordings a minute, one visitor | 8 |
+| Reasons and spoken explanations a minute, one visitor | 12 |
 | Code runs and comparisons a minute, one visitor | 40 |
 
 Days start at midnight, India time. A model call that is repeated because its answer was unusable counts again. Counts are kept in memory, so they reset when the server restarts, and they cover one server process. Visitors are told apart by address, so people sharing a network share a limit.
@@ -179,6 +201,8 @@ Days start at midnight, India time. A model call that is repeated because its an
 | `POST` | `/api/v1/execute` | Run C code and return its trace |
 | `POST` | `/api/v1/compare` | Compare confirmed logic and code with the verified solution |
 | `POST` | `/api/v1/replay` | Run all three on one input and return their traces on a shared timeline |
+| `POST` | `/api/v1/misconceptions` | Suggest which wrong idea may be behind each mistake |
+| `POST` | `/api/v1/feedback` | Explain one mistake aloud in the student's language |
 | `GET` | `/api/v1/problems` | List the supported problems |
 | `GET` | `/health` | Health check |
 
@@ -233,6 +257,8 @@ Compare confirmed logic with code. Send the `intended_algorithm` from `/api/v1/i
 
 `/api/v1/replay` takes the same body, but `input` is required. It returns `runs` (the three traces), `frames` (for each moment, the step every version is at) and `splits` (where a version goes wrong on this input, and why). It answers 409 if the logic is unclear or the code cannot run.
 
+`/api/v1/misconceptions` and `/api/v1/feedback` take the same body. The first also needs the `explanation`; the second needs `kind` (`conceptual` or `implementation`) and `language`, and returns the text and the audio as base64. Both run the comparison again, so they cannot be used to classify or speak any other text.
+
 Failed requests have a readable `detail` and a stable `code`, such as `no_speech`, `unclear_speech`, `too_long` or `unsupported_format`. Limited requests return 429 or 503 with a `Retry-After` header.
 
 Intent request:
@@ -277,11 +303,15 @@ The spoken tests use synthetic speech made with Bulbul. They show that the pipel
 | --- | --- | --- |
 | Sarvam 105B | Turns a multilingual explanation into structured intent | [`backend/app/intent.py`](backend/app/intent.py) |
 | Saaras | Transcribes spoken explanations | [`backend/app/transcription.py`](backend/app/transcription.py) |
+| Prism | Suggests the wrong idea behind a mistake | [`backend/app/misconceptions.py`](backend/app/misconceptions.py) |
+| Mayura (Translate) | Puts the explanation into the student's language | [`backend/app/feedback.py`](backend/app/feedback.py) |
+| Bulbul | Speaks the explanation | [`backend/app/feedback.py`](backend/app/feedback.py) |
 
 ## Known limits
 
 - Voice input has been tried by only one real speaker, in Telugu. Other speakers, accents and noisy rooms are untested.
 - Spoken code such as "a of i" can be misheard, so the transcript should be checked.
+- Translations keep every number and expression, but the wording around them has not been checked by native speakers. The English report is always shown.
 - Recordings are limited to 30 seconds.
 - Only algorithms with a single loop fit the current format for intended logic.
 - C support is limited to the list above. Pointers, `scanf`, `do`-`while`, `switch`, `?:`, other types and your own functions are not supported.

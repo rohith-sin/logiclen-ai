@@ -2,8 +2,21 @@ import { ArrowLeft, Check, CircleCheck, Code2, Lightbulb, Play, Wrench, X } from
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { STEPS, VERSIONS } from "../content";
 import { findSpan } from "../highlight";
-import type { Finding, Logic, Replay, Report, StepName, Tally, Verdict, Version } from "../types";
+import type {
+  Feedback,
+  FeedbackLanguage,
+  Finding,
+  Logic,
+  MistakeIdeas,
+  Replay,
+  Report,
+  StepName,
+  Tally,
+  Verdict,
+  Version,
+} from "../types";
 import type { Focus } from "./CodeEditor";
+import { Listen, WithCode } from "./Listen";
 import { Threads } from "./Threads";
 import { Visualiser } from "./Visualiser";
 
@@ -24,6 +37,11 @@ interface Props {
   testInput: number[];
   /** Plays the visualiser on its own, for the example. */
   demo: boolean;
+  ideas: MistakeIdeas[];
+  /** The language of the spoken explanation. */
+  voice: FeedbackLanguage;
+  onVoice: (language: FeedbackLanguage) => void;
+  onSpeak: (kind: Finding["kind"], language: FeedbackLanguage) => Promise<Feedback>;
   onReplay: (input: number[]) => Promise<Replay>;
   onBack: () => void;
   onFixLogic: () => void;
@@ -125,6 +143,14 @@ export function ReportView(props: Props) {
             logic={logic}
             code={code}
             onFixCode={onFixCode}
+            ideas={props.ideas.find(({ kind }) => kind === finding.kind)}
+            listen={
+              <Listen
+                language={props.voice}
+                onLanguage={props.onVoice}
+                load={(language) => props.onSpeak(finding.kind, language)}
+              />
+            }
           />
         ))}
         {!first && runs && (
@@ -187,12 +213,16 @@ function FindingView({
   logic,
   code,
   onFixCode,
+  ideas,
+  listen,
 }: {
   finding: Finding;
   place: string;
   logic: Logic;
   code: string;
   onFixCode: Props["onFixCode"];
+  ideas: MistakeIdeas | undefined;
+  listen: ReactNode;
 }) {
   const { divergence: split, explanation } = finding;
   const thinking = finding.kind === "conceptual";
@@ -217,6 +247,7 @@ function FindingView({
           {explanation.cause}
         </h2>
         <p className="mt-2 max-w-[62ch] text-[16px]">{explanation.example}</p>
+        {listen}
         <div className="my-5">
           {thinking ? (
             <StepEvidence steps={finding.steps_to_review} logic={logic} />
@@ -245,7 +276,41 @@ function FindingView({
             description={`${explanation.example} ${VERSIONS[split.baseline].name} prints ${printed(outputs[split.baseline])}. ${VERSIONS[split.other].name} prints ${printed(outputs[split.other])}.`}
           />
         </div>
+        {ideas && ideas.suggestions.length > 0 && <Ideas ideas={ideas} />}
       </div>
+    </section>
+  );
+}
+
+/** A guess about the student's thinking, kept visibly apart from what the runs proved. */
+function Ideas({ ideas: { likely, suggestions } }: { ideas: MistakeIdeas }) {
+  return (
+    <section className="mt-8 max-w-[62ch] border-l-4 border-thinking pl-4" aria-label="Why it may have happened">
+      <h3 className="font-semibold">
+        {likely
+          ? "Why it may have happened"
+          : suggestions.length > 1
+            ? "Two possible reasons"
+            : "A possible reason"}
+      </h3>
+      {suggestions.map(({ idea, title, thought, question, probability }) => (
+        <div key={idea} className="mt-2">
+          <p>
+            <span className="text-thinking">{title}</span>{" "}
+            <span className="text-[13px] text-soft tabular-nums">{Math.round(probability * 100)}% sure</span>
+          </p>
+          <p>
+            <WithCode text={thought} />
+          </p>
+          <p className="mt-1 text-[16px]">
+            <WithCode text={question} />
+          </p>
+        </div>
+      ))}
+      <p className="mt-2 text-[13px] text-soft">
+        A suggestion from Sarvam Prism, with how sure it is. It did not decide anything else in this
+        report.
+      </p>
     </section>
   );
 }

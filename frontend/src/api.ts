@@ -1,4 +1,15 @@
-import type { Execution, Logic, Problem, Replay, Report, Transcript } from "./types";
+import type {
+  Execution,
+  Feedback,
+  FeedbackLanguage,
+  Finding,
+  Logic,
+  MistakeIdeas,
+  Problem,
+  Replay,
+  Report,
+  Transcript,
+} from "./types";
 
 const BASE = import.meta.env.VITE_API_URL ?? "";
 
@@ -50,3 +61,36 @@ export const analyse = (problem_id: string, intended_algorithm: Logic, code: str
 
 export const replay = (problem_id: string, intended_algorithm: Logic, code: string, a: number[]) =>
   post<Replay>("/replay", { problem_id, intended_algorithm, code, confirmed: true, input: { a } });
+
+/** The server compares again, so only a real report can be classified or spoken. */
+export const findIdeas = (
+  problem_id: string,
+  intended_algorithm: Logic,
+  code: string,
+  explanation: string,
+) =>
+  post<{ mistakes: MistakeIdeas[] }>("/misconceptions", {
+    problem_id,
+    intended_algorithm,
+    code,
+    explanation: explanation.trim().slice(0, 2000),
+    confirmed: true,
+  }).then((body) => body.mistakes);
+
+export const speak = (
+  problem_id: string,
+  intended_algorithm: Logic,
+  code: string,
+  kind: Finding["kind"],
+  language: FeedbackLanguage,
+  idea: string | null,
+) =>
+  post<Feedback>("/feedback", {
+    problem_id,
+    intended_algorithm,
+    code,
+    kind,
+    language,
+    idea,
+    confirmed: true,
+  });

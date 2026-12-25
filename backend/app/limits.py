@@ -20,8 +20,8 @@ from .errors import ServiceError
 IST = timezone(timedelta(hours=5, minutes=30))
 MAX_VISITORS = 10_000
 
-Kind = Literal["sarvam", "run"]
-Product = Literal["chat", "speech"]
+Kind = Literal["sarvam", "feedback", "run"]
+Product = Literal["chat", "speech", "decision", "translate", "voice"]
 
 
 class Limits:
@@ -44,6 +44,7 @@ class Limits:
         """Count one request from a visitor, or refuse it."""
         limit = {
             "sarvam": self._settings.visitor_sarvam_per_minute,
+            "feedback": self._settings.visitor_feedback_per_minute,
             "run": self._settings.visitor_runs_per_minute,
         }[kind]
         with self._lock:
@@ -73,6 +74,9 @@ class Limits:
             total = {
                 "chat": self._settings.daily_chat_requests,
                 "speech": self._settings.daily_speech_requests,
+                "decision": self._settings.daily_decision_requests,
+                "translate": self._settings.daily_translate_requests,
+                "voice": self._settings.daily_voice_requests,
             }[product]
             midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0)
             seconds = math.ceil((midnight - now).total_seconds())
@@ -141,6 +145,13 @@ def limit_sarvam(request: Request) -> str:
     """Dependency for routes that call Sarvam. Returns the visitor."""
     visitor = _visitor(request)
     limits.visit(visitor, "sarvam")
+    return visitor
+
+
+def limit_feedback(request: Request) -> str:
+    """Dependency for routes that explain a finished comparison with Sarvam."""
+    visitor = _visitor(request)
+    limits.visit(visitor, "feedback")
     return visitor
 
 
