@@ -17,7 +17,7 @@ Built by [Rohith Singothu](https://github.com/rohith-sin) for the Sarvam AI Year
 | Part | State |
 | --- | --- |
 | Intended logic from a written explanation (Sarvam 105B) | Working |
-| Voice explanations in Telugu, Tamil, Hindi and English (Saaras) | Working, tested with synthetic speech |
+| Voice explanations in Telugu, Tamil, Hindi and English (Saaras) | Working, tested with synthetic speech and one Telugu speaker |
 | Running and tracing the student's C code | Planned |
 | Three-way comparison, counterexamples and visualisation | Planned |
 | Spoken feedback in the student's language | Planned |
@@ -148,7 +148,7 @@ The spoken tests use synthetic speech made with Bulbul. They show that the pipel
 
 ## Known limits
 
-- Voice input has not yet been measured with real speakers, accents or noisy rooms.
+- Voice input has been tried by only one real speaker, in Telugu. Other speakers, accents and noisy rooms are untested.
 - Spoken code such as "a of i" can be misheard, so the transcript should be checked.
 - Recordings are limited to 30 seconds.
 - Only algorithms with a single loop fit the current format.

@@ -17,7 +17,9 @@ Pushed as `c28a9f8`.
 - [x] Automated tests, and real API tests with synthetic speech
 - [x] Minimal recording page at `/voice-test`
 - [x] Fix: a loop end the student never mentioned was being filled in
-- [ ] Rohith tests his own Telugu voice
+- [x] Rohith tests his own Telugu voice: 2 recordings transcribed, reported as heard correctly
+- [ ] Find out why 1 more recording in that test was rejected (422)
+- [ ] Confirm the extracted logic for real speech, including a deliberate mistake
 - [ ] Test real Tamil, Hindi and English speakers
 - [ ] Test recording in Safari and Firefox
 - [x] Review and approval

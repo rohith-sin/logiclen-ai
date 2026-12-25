@@ -88,7 +88,7 @@ Only the latest stage counts.
 
 | Date (IST) | Committed and pushed | Main commit | Hash | Estimated points |
 | --- | --- | --- | --- | --- |
-| 25 Dec | [x] | Extract intended algorithm with Sarvam 105B | `c28a9f8` | 5 |
+| 25 Dec | [x] | Add voice explanations with Saaras | `c2cc6e4` | 5 |
 | 26 Dec | [ ] | | | 0 |
 | 27 Dec | [ ] | | | 0 |
 | 28 Dec | [ ] | | | 0 |
@@ -111,7 +111,7 @@ Status: Not planned, Planned, Working, Verified (tested and visible in the publi
 | Sarvam 105B | Chat, reasoning, tool calling | Turns a student's explanation into structured intended logic | `backend/app/intent.py` | Verified |
 | Token Factory | Open-weight LLMs on one API | Embeddings to find similar past mistakes | | Planned |
 | Sarvam Prism | Yes/no, choice and score decisions with probabilities | Classify misconceptions | | Planned |
-| Saaras | Speech to text and speech translation | Voice explanations in Indian languages | `backend/app/transcription.py` | Working |
+| Saaras | Speech to text and speech translation | Voice explanations in Indian languages | `backend/app/transcription.py` | Verified |
 | Bulbul | Text to speech | Spoken feedback in the student's language | | Planned |
 | Dictate | Speech to clean text | To decide | | Not planned |
 | Mayura / Sarvam Translate | Translate, transliterate, detect language | Explanations in the student's language | | Planned |
@@ -131,7 +131,7 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 | Hindi | `hi-IN` | Pass (transcript) | Pass (synthetic) | | | [ ] | 25 Dec |
 | Bengali | `bn-IN` | | | | | [ ] | |
 | Tamil | `ta-IN` | Pass (transcript) | Pass (synthetic) | | | [ ] | 25 Dec |
-| Telugu | `te-IN` | Pass (romanised and script) | Pass (synthetic) | | | [ ] | 25 Dec |
+| Telugu | `te-IN` | Pass (romanised and script) | Pass (synthetic, and one real speaker) | | | [ ] | 25 Dec |
 | Kannada | `kn-IN` | | | | | [ ] | |
 | Malayalam | `ml-IN` | | | | | [ ] | |
 | Marathi | `mr-IN` | | | | | [ ] | |
@@ -139,7 +139,7 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 | Punjabi | `pa-IN` | | | | | [ ] | |
 | Odia | `od-IN` / `or-IN` | | | | | [ ] | |
 
-"Synthetic" means speech generated with Bulbul, through the real Saaras and Sarvam 105B APIs. English passed the same test. No real speaker has been tested yet.
+"Synthetic" means speech generated with Bulbul, through the real Saaras and Sarvam 105B APIs. English passed the same test. The only real speaker so far is Rohith, in Telugu on 25 December: two recordings were transcribed and he reported them as heard correctly. A third was rejected with an error, cause not yet known. No other language has had a real speaker.
 
 **Odia codes:** use `od-IN` for speech to text (REST, Batch), text to speech, voice cloning, translation, transliteration and document digitization. Use `or-IN` for realtime speech to text, Dictate, dubbing and document translation. The wrong code is rejected.
 
@@ -159,7 +159,7 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 | Product feedback | Once | 10 | 0 | 0 |
 | **Total** | | **365** | **40** | **0** |
 
-30 of these points are for work already pushed. The 10 for Saaras count only once Phase 2 is pushed. No language points are claimed yet, because there is no complete student journey to test.
+All 40 points are for work already in the public repository. No language points are claimed yet, because there is no complete student journey to test.
 
 **Our target is 345:** progress 50, seven Sarvam products 50, streak 40, project score 50, languages 20, live link 10, demo 10, README 5, posts 100 and feedback 10.
 
@@ -178,10 +178,10 @@ Record Pass, Fail or N/A. A language counts only when its whole user journey pas
 ### First leaderboard update (draft)
 
 - **GitHub repo:** https://github.com/rohith-sin/logiclen-ai
-- **Sarvam products:** Sarvam 105B, plus Saaras once Phase 2 is pushed
+- **Sarvam products:** Sarvam 105B, Saaras
 - **Live link and demo video:** leave empty for now
 
-> LogicLens AI helps programming students see whether a wrong program comes from a wrong idea or a wrong implementation. The first part works: a FastAPI service uses Sarvam 105B to turn an English, Telugu-English or Telugu explanation of "largest element in an array" into structured intended logic. It keeps the student's mistakes, quotes their own words for each step and asks about anything they left out. Next: voice explanations with Saaras and tracing the student's C code.
+> LogicLens AI helps programming students see whether a wrong program comes from a wrong idea or a wrong implementation. The first two parts work for "largest element in an array". Saaras turns a spoken explanation into a transcript that the student checks, and Sarvam 105B turns the confirmed text into structured intended logic. It is tested with synthetic Telugu, Tamil, Hindi and English speech so far. It keeps the student's mistakes, quotes their own words for each step and asks about anything they left out. Next: tracing the student's C code.
 
 ### Leaderboard update log
 
@@ -235,7 +235,7 @@ Accepted platforms: X, LinkedIn, Instagram, Threads, YouTube, Facebook, Bluesky,
 
 - [x] `.env` is ignored and has never been committed
 - [x] `.env.example` lists variable names only
-- [ ] Repository history scanned for secrets before it goes public
+- [x] Repository history scanned for the API key and recordings (repeat before submission)
 - [ ] No keys in screenshots, the demo video or posts
 
 ## Final submission checklist
