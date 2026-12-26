@@ -132,7 +132,8 @@ Pushed as `c28a9f8`.
 - [x] A temporary problem added in a test with data only
 - [x] `CONTRIBUTING.md`
 - [ ] Review and approval
-- [ ] Live test of the five new problems with Sarvam (10 explanations, needs approval)
+- [x] Live test of the five new problems with Sarvam: 10 explanations passed
+- [ ] Two clear steps were asked about again: the condition in Count Even Numbers, and "continue until the end" in Last Occurrence
 - [ ] Replace the five hand-written examples with real answers
 
 ## Stage 2: problems about plain numbers (designed, not started)

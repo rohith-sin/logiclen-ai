@@ -88,7 +88,7 @@ LogicLens answers: *the mistake is in your code. It gives the last match instead
 | Searching | Linear Search, Last Occurrence, Binary Search |
 | Sorting | Bubble Sort |
 
-Smallest Element, Sum of an Array, Count Even Numbers, Count Occurrences and Last Occurrence are new. Their comparison is fully tested, but no explanation of them has been read by the real Sarvam API yet. A new problem of a known kind needs only data: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Smallest Element, Sum of an Array, Count Even Numbers, Count Occurrences and Last Occurrence are new. Their comparison is fully tested. Sarvam has read ten typed explanations of them correctly, but twice asked again about a step that was clear. Voice has not been tried on them. A new problem of a known kind needs only data: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Sarvam AI at the core
 

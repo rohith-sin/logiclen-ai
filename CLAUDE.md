@@ -108,7 +108,7 @@ Before changing Sarvam code, read <https://docs.sarvam.ai/api/developer-tools/bu
 
 ## Product scope
 
-- **Problems:** largest, smallest and second-largest element, sum of an array, count even numbers, count occurrences, linear search, last occurrence, binary search, bubble sort. The five newest have not been read by the real Sarvam API yet.
+- **Problems:** largest, smallest and second-largest element, sum of an array, count even numbers, count occurrences, linear search, last occurrence, binary search, bubble sort. The five newest passed ten typed live tests. Voice, Prism and speech have not been tried live on them.
 - **Screens:** landing, sign-in and onboarding, dashboard, problem library, fullscreen coding workspace, three-way visualiser, AI debug report, mistake memory, achievements and profile.
 - **Signature feature:** three synchronised execution panels with array animation, variables, active indexes, highlighted code lines, a timeline, playback controls and divergence detection.
 

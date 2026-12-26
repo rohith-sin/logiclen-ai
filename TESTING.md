@@ -24,8 +24,8 @@ npm run build
 | Backend | 1,032 tests: reading explanations, C interpreter, comparison, causes, playback, voice, speech, limits, damaged input, adding a problem | Passed. 6 more are skipped here, because they need GCC or a real Postgres. GitHub Actions runs them |
 | Frontend | 83 tests: whole journeys, problem library, misheard expressions, playback, input, progress, XP, achievements, failures | Passed |
 | Types and build | TypeScript and the production build | Passed |
-| Live | 86 tests against the real Sarvam API | See below. The 10 for the five newest problems have never been run |
-| GitHub Actions | Backend on Python 3.12, GCC comparison, Postgres counters, frontend | Passed for `e6cd32b`, with nothing skipped. The configured engine has not been pushed, so it has not run there |
+| Live | 86 tests against the real Sarvam API | See below |
+| GitHub Actions | Backend on Python 3.12, GCC comparison, Postgres counters, frontend | Passed for `d2a1984` on `feat/problem-engine`: 1,038 backend and 83 frontend tests, with nothing skipped |
 
 A skipped test is not a passed test.
 
@@ -48,7 +48,7 @@ Smallest Element, Sum of an Array, Count Even Numbers, Count Occurrences and Las
 | Part | How it was tested |
 | --- | --- |
 | Comparison, causes, playback | Really run, with no stand-in |
-| Reading explanations | Stand-in for Sarvam 105B only |
+| Reading explanations | Typed, two for each problem, by the real Sarvam 105B. See below |
 | Likely reasons and spoken feedback, in all eleven languages | Stand-ins for Prism, Mayura and Bulbul only |
 | Transcription | Nothing in it depends on the problem. No recording about these problems was tried |
 | Try example | The explanation is ours and its logic is written by hand, which the screen says when it is used |
@@ -59,11 +59,19 @@ Smallest Element, Sum of an Array, Count Even Numbers, Count Occurrences and Las
 | --- | --- | --- |
 | Reading explanations, largest element (16) | 25 Dec | Passed |
 | Reading explanations, newer problems (13) | 25 Dec, after the latest change | Passed |
+| Reading explanations, the five newest problems (10) | 26 Dec | Passed, but two clear steps were asked about again |
 | Voice (6), and seven newer languages spoken (7) | 25 Dec, after the key terms changed | Passed |
 | Seven newer languages: typed, spoken, spoken feedback (21) | 25 Dec | Passed |
 | From explanation to verdict (5) | 25 Dec | Passed |
 | Prism (7) | 25 Dec | Passed |
 | Spoken feedback in four languages, heard again (8) | Phase 7, not repeated since | Passed then |
+
+For the five newest problems, no step was recorded wrongly and every deliberate mistake was kept. A live test still passes when up to two steps come back as questions, and that hid two weak answers:
+
+- Count Even Numbers: the student said "If a[i] % 2 is equal to 0", and was asked for the condition again.
+- Last Occurrence: the student said "continue until the end", and was asked what happens after a match. This one also took three requests.
+
+The cause is not known yet, because only the final answers were kept. These students must answer one more question before they get a report.
 
 Model answers vary, so a live test can fail once and pass the next time. Two early failures were real and led to fixes: a deciding word translated into English, and a quote written in another script.
 
